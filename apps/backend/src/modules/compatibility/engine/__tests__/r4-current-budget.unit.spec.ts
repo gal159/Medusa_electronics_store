@@ -24,6 +24,16 @@ describe("R4 Srovės biudžetas", () => {
     expect(results[0].suggestion?.productHandle).toBe(EXTERNAL_POWER_HANDLE)
   })
 
+  it("klaida: du 28BYJ-48 (430 mA) ir relė (ritė 5 V / 63 Ω = 79,4 mA, Songle Coil Data Chart) iš USB > 500 mA", () => {
+    const results = r4CurrentBudget.evaluate(
+      kit(item("arduino-uno-r3"), item("28byj-48-uln2003", 2), item("reles-modulis-1-kanalo"))
+    )
+
+    expect(results).toHaveLength(1)
+    expect(results[0].severity).toBe("error")
+    expect(results[0].involvedItemIds).toContain("item_reles-modulis-1-kanalo")
+  })
+
   it("skaičiuoja kiekvieną bėgelį atskirai: Pico 3V3 300 mA ir VBUS 500 mA", () => {
     // nRF24L01+ (13,5 mA) ir BME280 (0,7 mA) į 3V3; du 28BYJ-48 (430 mA) į VBUS 5 V
     const results = r4CurrentBudget.evaluate(

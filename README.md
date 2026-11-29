@@ -115,7 +115,7 @@ Autentifikacija kaip ir kitiems `/admin/*` maršrutams (sesija arba `Authorizati
 | POST | `/admin/component-specs/:id` | atnaujinti; perduoti sąrašai (`interfaces`, `power_rails`, `mcu`) pakeičiami visi |
 | DELETE | `/admin/component-specs/:id` | nutraukti link'ą ir ištrinti |
 
-Admin'e produkto puslapyje specifikaciją rodo widget'as „Techninė specifikacija“.
+Admin'e produkto puslapyje specifikaciją rodo widget'as „Techninė specifikacija“. Mygtukas **Redaguoti** (arba **Sukurti**, jei specifikacijos dar nėra) atidaro šoninį langą su visais taisyklėms reikalingais laukais: įtampos, srovės, loginiai lygiai, sąsajos ir I2C adresai, maitinimo bėgeliai, MCU galimybės, LED parametrai ir datasheet šaltinis. Išsaugojus nauja vertė suderinamumo patikroje galioja iš karto.
 
 ## Store API: rinkiniai ir patikra
 
@@ -156,7 +156,7 @@ apps/
       links/                # product <-> component-spec
       workflows/            # component-spec/, validate-kit.ts, kit/
       api/admin/component-specs/, api/store/kits/
-      admin/widgets/        # component-spec-widget.tsx
+      admin/widgets/        # component-spec-widget.tsx (+ components/component-spec-drawer.tsx, lib/component-spec-form.ts)
   storefront/               # Next.js
     src/app/[countryCode]/(main)/configurator/
     src/modules/configurator/   # templates, components, types

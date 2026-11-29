@@ -107,13 +107,13 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
     currentMaxMa: null,
     datasheetUrl: "https://docs.arduino.cc/resources/datasheets/A000066-datasheet.pdf",
     datasheetNote:
-      "Arduino UNO R3 datasheet (2026-11-13): 2.2 Power (VIN 7–12 V), 5 Connector Pinouts (14 D I/O, 6 PWM, 6 analog). ATmega328P 7810D–AVR–01/15: 28.1 Abs. Max (40 mA/pin, VCC+0,5 V), 28.2 DC Characteristics (VIH 0,6·VCC)",
+      "Arduino UNO R3 datasheet (2026-11-13): 2.2 Power (VIN 7–12 V), 5 Connector Pinouts (14 D I/O, 6 PWM, 6 analog). A000066 Full Pinout, 1 psl. (2026-11-12): „MAXIMUM current per +3.3V pin is 50mA“. ATmega328P 7810D–AVR–01/15: 28.1 Abs. Max (40 mA/pin, VCC+0,5 V), 28.2 DC Characteristics (VIH 0,6·VCC)",
     notes:
-      "TODO(datasheet): 3V3 kontakto riba 50 mA ir USB polyfuse 500 mA nurodyti docs.arduino.cc Tech Specs lentelėje, bet ne gautame datasheet PDF.",
+      "USB bėgelio riba 500 mA imta iš USB 2.0 specifikacijos: Arduino A000066 datasheet ir pinout plokštės polyfuse vertės nenurodo.",
     interfaces: [],
     powerRails: [
       { label: "5V (USB)", voltageV: 5, maxCurrentMa: USB_PORT_MAX_CURRENT_MA },
-      // TODO(datasheet): 50 mA pagal Arduino Tech Specs, patvirtinti
+      // „MAXIMUM current per +3.3V pin is 50mA“ (A000066 Full Pinout, 1 psl.)
       { label: "3V3", voltageV: 3.3, maxCurrentMa: 50 },
     ],
     mcu: {
@@ -418,8 +418,9 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
     supplyVoltageMinV: 5,
     supplyVoltageMaxV: 5,
     logicVoltageV: null,
-    // TODO(datasheet): ULN2003A įėjimo slenkstis 3,3 V valdymui (SLRS027, VI(on))
-    inputHighMinV: null,
+    // ULN2003A VI(on) max 2,4 V, kai VCE = 2 V ir IC = 200 mA (TI SLRS027T, 5.6 Electrical
+    // Characteristics). Fazės srovė ≤ 5 V / 46,5 Ω ≈ 108 mA < 200 mA, todėl ši eilutė atsarginė.
+    inputHighMinV: 2.4,
     isFiveVoltTolerant: true,
     // DC varža 50 Ω ±7 % → 5 V / 50 Ω = 100 mA fazei; pilno žingsnio režime
     // dvi fazės kartu: 200 mA typ, 215 mA max (50 Ω − 7 % = 46,5 Ω)
@@ -428,7 +429,7 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
     datasheetUrl:
       "https://components101.com/sites/default/files/component_datasheet/28byj48-step-motor-datasheet.pdf",
     datasheetNote:
-      "Kiatronics 28BYJ-48 – 5V: Rated voltage 5 VDC, DC resistance 50 Ω ±7 %. ULN2003A SLRS027: 500 mA per kanalą",
+      "Kiatronics 28BYJ-48 – 5V: Rated voltage 5 VDC, DC resistance 50 Ω ±7 %. TI ULN2003A SLRS027T (2025-03): 500 mA per kanalą; 5.6 Electrical Characteristics – VI(on) 2,4 V (IC = 200 mA, VCE = 2 V)",
     interfaces: [{ type: "digital_io", pinCount: 4 }],
     powerRails: [],
     mcu: null,
@@ -436,16 +437,20 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
 
   "reles-modulis-1-kanalo": {
     category: "actuator",
-    // TODO(datasheet): relės modulio (SRD-05VDC-SL-C) ritės srovė ir valdymo įėjimo lygis
+    // Ritė 05 VDC (Songle SRD datasheet, 6 Coil Data Chart)
     supplyVoltageMinV: 5,
     supplyVoltageMaxV: 5,
     logicVoltageV: null,
+    // TODO(datasheet): modulio IN įėjimo lygis priklauso nuo valdymo tranzistoriaus / optrono – reikia modulio schemos
     inputHighMinV: null,
     isFiveVoltTolerant: true,
-    currentTypMa: null,
-    currentMaxMa: null,
-    datasheetUrl: "",
-    datasheetNote: "TODO(datasheet): Songle SRD-05VDC-SL-C datasheet (ritė 5 V, ~71,4 mA) ir modulio schema",
+    // „SL“ = sandarus, 0,36 W ritė: 05 VDC nominal current 71,4 mA, 70 Ω ±10 %.
+    // Maks. 5 V / (70 Ω − 10 %) = 5 V / 63 Ω ≈ 79,4 mA (kaip 28BYJ-48 – mažiausia varža)
+    currentTypMa: 71.4,
+    currentMaxMa: 79.4,
+    datasheetUrl: "https://www.circuitbasics.com/wp-content/uploads/2015/11/SRD-05VDC-SL-C-Datasheet.pdf",
+    datasheetNote:
+      "Songle SRD: 3 Ordering Information („L: 0.36W“), 6 Coil Data Chart at 20 °C (05 VDC: 71,4 mA, 70 Ω −10 %, pull-in ≤ 75 %, max allowable 120 %). TODO(datasheet): modulio schema (IN lygis)",
     interfaces: [{ type: "digital_io", pinCount: 1 }],
     powerRails: [],
     mcu: null,
@@ -585,7 +590,8 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
   // --- Maitinimas ----------------------------------------------------------
   "mb102-breadboard-maitinimas": {
     category: "power",
-    // TODO(datasheet): MB102 įėjimas 6,5–12 V (DC lizdas) arba USB 5 V; išėjimų riba ~700 mA
+    // DC lizdo įėjimas 6,5–12 V: AMS1117-5.0 išėjimas reguliuojamas, kai 6,5 V ≤ VIN ≤ 12 V
+    // (AMS1117 datasheet, Electrical Characteristics, Output Voltage)
     supplyVoltageMinV: 6.5,
     supplyVoltageMaxV: 12,
     logicVoltageV: null,
@@ -593,9 +599,12 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
     isFiveVoltTolerant: true,
     currentTypMa: null,
     currentMaxMa: null,
-    datasheetUrl: "",
-    datasheetNote: "TODO(datasheet): MB102 modulio aprašas (AMS1117-3.3 ir AMS1117-5.0 reguliatoriai)",
+    datasheetUrl: "https://www.mikrocontroller.net/attachment/426034/AMS1117.pdf",
+    datasheetNote:
+      "AMS1117 (Advanced Monolithic Systems; alldatasheet kopija): Electrical Characteristics – AMS1117-5.0 6,5 V ≤ VIN ≤ 12 V, 0 ≤ IOUT ≤ 1 A; abs. max VIN 15 V. TODO(datasheet): MB102 modulio aprašas (bėgelių srovės riba)",
     interfaces: [],
+    // TODO(datasheet): bėgelių riba – AMS1117 vardinė 1 A nėra modulio riba (šilumos sklaida,
+    // 3,3 V reguliatorius dažnai maitinamas iš 5 V išėjimo); reikia tiekėjo modulio aprašo
     powerRails: [
       { label: "3V3 (MB102)", voltageV: 3.3, maxCurrentMa: null },
       { label: "5V (MB102)", voltageV: 5, maxCurrentMa: null },

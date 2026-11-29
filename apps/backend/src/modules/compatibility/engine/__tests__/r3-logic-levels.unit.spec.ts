@@ -15,6 +15,10 @@ describe("R3 Loginiai lygiai", () => {
     expect(r3LogicLevels.evaluate(kit(item("arduino-uno-r3"), item("hc-sr04")))).toEqual([])
   })
 
+  it("be pastabų: ESP32 3,3 V valdo 28BYJ-48 ULN2003A (VI(on) ≤ 2,4 V prie 200 mA, SLRS027T 5.6)", () => {
+    expect(r3LogicLevels.evaluate(kit(item("esp32-devkit-v1"), item("28byj-48-uln2003")))).toEqual([])
+  })
+
   it("be pastabų: Raspberry Pi Pico su 3,3 V BME280 ir SSD1306", () => {
     const results = r3LogicLevels.evaluate(
       kit(item("raspberry-pi-pico"), item("bme280-modulis-3v3"), item("ssd1306-oled-0-96"))

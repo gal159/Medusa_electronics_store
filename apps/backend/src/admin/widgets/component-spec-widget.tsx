@@ -1,70 +1,13 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { DetailWidgetProps, AdminProduct } from "@medusajs/framework/types"
-import { Badge, Container, Heading, Text } from "@medusajs/ui"
-import { useEffect, useState } from "react"
+import { Badge, Button, Container, Heading, Text } from "@medusajs/ui"
+import { useCallback, useEffect, useState } from "react"
+import { ComponentSpecDrawer } from "../components/component-spec-drawer"
+import { CATEGORY_LABELS, formatHex, type ComponentSpec } from "../lib/component-spec"
 import { sdk } from "../lib/sdk"
-
-type ComponentInterface = {
-  id: string
-  type: string
-  pin_count: number
-  i2c_addresses: number[] | null
-  i2c_address_selectable: boolean
-}
-
-type PowerRail = {
-  id: string
-  label: string
-  voltage_v: number
-  max_current_ma: number | null
-}
-
-type McuCapabilities = {
-  digital_pins: number
-  analog_inputs: number
-  analog_inputs_usable_with_wifi: number | null
-  pwm_pins: number
-  i2c_buses: number
-  spi_buses: number
-  uarts: number
-  has_wifi: boolean
-  io_voltage_v: number
-  is_five_volt_tolerant: boolean
-}
-
-type ComponentSpec = {
-  id: string
-  category: string
-  supply_voltage_min_v: number | null
-  supply_voltage_max_v: number | null
-  logic_voltage_v: number | null
-  input_high_min_v: number | null
-  is_five_volt_tolerant: boolean
-  current_typ_ma: number | null
-  current_max_ma: number | null
-  datasheet_url: string
-  datasheet_note: string | null
-  notes: string | null
-  interfaces: ComponentInterface[]
-  power_rails: PowerRail[]
-  mcu: McuCapabilities | null
-}
-
-const CATEGORY_LABELS: Record<string, string> = {
-  mcu_board: "Mikrovaldiklio plokštė",
-  sensor: "Jutiklis",
-  display: "Ekranas",
-  actuator: "Pavara / vykdiklis",
-  power: "Maitinimas",
-  communication: "Ryšio modulis",
-  passive: "Pasyvus komponentas",
-  accessory: "Priedas",
-  led_controller: "LED valdiklis",
-}
 
 const formatVolts = (value: number | null) => (value === null ? "–" : `${value} V`)
 const formatMa = (value: number | null) => (value === null ? "–" : `${value} mA`)
-const formatHex = (value: number) => `0x${value.toString(16).toUpperCase().padStart(2, "0")}`
 
 const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex items-start justify-between gap-4 px-6 py-3">
@@ -77,38 +20,43 @@ const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
   </div>
 )
 
-/** Produkto puslapyje rodo techninę specifikaciją iš component-spec modulio. */
+/**
+ * Produkto puslapyje rodo techninę specifikaciją iš component-spec modulio ir
+ * leidžia ją sukurti arba redaguoti šoniniame lange.
+ */
 const ComponentSpecWidget = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
   const [spec, setSpec] = useState<ComponentSpec | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "error">("loading")
+  const [editing, setEditing] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    sdk.client
-      .fetch<{ component_specs: ComponentSpec[] }>("/admin/component-specs", {
+  const load = useCallback(async () => {
+    try {
+      const response = await sdk.client.fetch<{ component_specs: ComponentSpec[] }>("/admin/component-specs", {
         query: { product_id: product.id },
       })
-      .then((response) => {
-        if (!cancelled) {
-          setSpec(response.component_specs[0] ?? null)
-          setState("ready")
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setState("error")
-        }
-      })
-    return () => {
-      cancelled = true
+      setSpec(response.component_specs[0] ?? null)
+      setState("ready")
+    } catch {
+      setState("error")
     }
   }, [product.id])
 
+  useEffect(() => {
+    load()
+  }, [load])
+
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-center justify-between px-6 py-4">
+      <div className="flex items-center justify-between gap-x-2 px-6 py-4">
         <Heading level="h2">Techninė specifikacija</Heading>
-        {spec && <Badge size="2xsmall">{CATEGORY_LABELS[spec.category] ?? spec.category}</Badge>}
+        <div className="flex items-center gap-x-2">
+          {spec && <Badge size="2xsmall">{CATEGORY_LABELS[spec.category] ?? spec.category}</Badge>}
+          {state === "ready" && (
+            <Button variant="secondary" size="small" onClick={() => setEditing(true)}>
+              {spec ? "Redaguoti" : "Sukurti"}
+            </Button>
+          )}
+        </div>
       </div>
 
       {state === "loading" && <Row label="Kraunama" value="…" />}
@@ -116,9 +64,7 @@ const ComponentSpecWidget = ({ data: product }: DetailWidgetProps<AdminProduct>)
       {state === "ready" && !spec && (
         <div className="px-6 py-4">
           <Text size="small" className="text-ui-fg-subtle">
-            Šis produktas dar neturi techninės specifikacijos. Ją galima sukurti per
-            <code className="mx-1">POST /admin/component-specs</code>
-            arba seed skriptu <code>seed-component-specs.ts</code>.
+            Šis produktas dar neturi techninės specifikacijos, todėl konfigūratorius jo suderinamumo netikrina.
           </Text>
         </div>
       )}
@@ -178,6 +124,21 @@ const ComponentSpecWidget = ({ data: product }: DetailWidgetProps<AdminProduct>)
             />
           )}
 
+          {spec.attributes?.ledProtocol && (
+            <Row
+              label="LED juosta"
+              value={`${spec.attributes.ledProtocol}${spec.attributes.perMeter ? ", srovė 1 m" : ""}`}
+            />
+          )}
+          {spec.attributes?.supportedProtocols && (
+            <Row
+              label="LED valdiklis"
+              value={`${spec.attributes.supportedProtocols.join(", ") || "–"}; išėjimas ${
+                spec.attributes.outputCurrentMaxMa == null ? "tik duomenys" : formatMa(spec.attributes.outputCurrentMaxMa)
+              }`}
+            />
+          )}
+
           <Row
             label="Datasheet"
             value={
@@ -199,6 +160,14 @@ const ComponentSpecWidget = ({ data: product }: DetailWidgetProps<AdminProduct>)
           {spec.notes && <Row label="Pastabos" value={spec.notes} />}
         </>
       )}
+
+      <ComponentSpecDrawer
+        productId={product.id}
+        spec={spec}
+        open={editing}
+        onOpenChange={setEditing}
+        onSaved={load}
+      />
     </Container>
   )
 }
