@@ -22,6 +22,8 @@ type Props = {
   categories: ConfiguratorCategory[]
   presets: KitPreset[]
   countryCode: string
+  /** Pradinis rinkinys (pvz., iš vedlio per `?kit=`). */
+  initialSelection?: Selection
 }
 
 /** Kiek laukti po paskutinio pakeitimo prieš siunčiant patikrą (ms). */
@@ -34,9 +36,15 @@ export type Selection = Record<string, number>
  * gyva patikra. Patikra vykdoma backend'e (POST /store/kits/validate) po
  * kiekvieno pakeitimo su debounce, kad vienu metu būtų tik viena užklausa.
  */
-export default function ConfiguratorTemplate({ products, categories, presets, countryCode }: Props) {
+export default function ConfiguratorTemplate({
+  products,
+  categories,
+  presets,
+  countryCode,
+  initialSelection = {},
+}: Props) {
   const router = useRouter()
-  const [selection, setSelection] = useState<Selection>({})
+  const [selection, setSelection] = useState<Selection>(initialSelection)
   const [validation, setValidation] = useState<ValidateKitResponse | null>(null)
   const [isValidating, setIsValidating] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)

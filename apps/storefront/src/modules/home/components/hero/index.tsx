@@ -14,8 +14,11 @@ const Hero = () => {
           </Heading>
         </span>
         <div className="flex gap-3">
+          <LocalizedClientLink href="/configurator/vedlys" data-testid="hero-wizard-link">
+            <Button variant="primary">Padėkite išsirinkti</Button>
+          </LocalizedClientLink>
           <LocalizedClientLink href="/configurator">
-            <Button variant="primary">Konfigūruoti rinkinį</Button>
+            <Button variant="secondary">Konfigūruoti rinkinį</Button>
           </LocalizedClientLink>
           <LocalizedClientLink href="/store">
             <Button variant="secondary">Visi komponentai</Button>
