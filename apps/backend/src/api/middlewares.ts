@@ -9,6 +9,8 @@ import {
   ListComponentSpecsQuerySchema,
   UpdateComponentSpecSchema,
 } from "./admin/component-specs/validators"
+import { StoreComponentSpecQuerySchema } from "./store/component-specs/validators"
+import { RecommendKitSchema } from "./store/kit-wizard/validators"
 import { AddKitToCartSchema, CreateKitSchema, ValidateKitSchema } from "./store/kits/validators"
 
 /**
@@ -32,6 +34,16 @@ export default defineMiddlewares({
           },
         }),
       ],
+    },
+    {
+      matcher: "/store/component-specs",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(StoreComponentSpecQuerySchema, {})],
+    },
+    {
+      matcher: "/store/kit-wizard/recommend",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(RecommendKitSchema)],
     },
     {
       matcher: "/store/kits/validate",

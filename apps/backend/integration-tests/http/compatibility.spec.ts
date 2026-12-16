@@ -6,7 +6,7 @@ import { createFixtures, type Fixtures } from "./fixtures"
 jest.setTimeout(120 * 1000)
 
 /**
- * Integraciniai API testai (FR-3, FR-5, FR-8, FR-9, FR-10, NFR-2, NFR-3).
+ * Integraciniai API testai (FR-2, FR-3, FR-5, FR-8, FR-9, FR-10, FR-15, NFR-2, NFR-3).
  * Paleidžiama tikra Medusa aplikacija su testine DB.
  */
 medusaIntegrationTestRunner({
@@ -18,6 +18,53 @@ medusaIntegrationTestRunner({
     })
 
     const v = (handle: string) => fx.variantByHandle[handle]
+
+    describe("Rinkinio vedlys (FR-15)", () => {
+      it("GET /store/kit-wizard grąžina projektų idėjas", async () => {
+        const res = await api.get("/store/kit-wizard", fx.storeHeaders)
+
+        expect(res.status).toBe(200)
+        expect(res.data.projects.map((project: { id: string }) => project.id)).toContain("weather-station")
+        expect(res.data.need_options.length).toBeGreaterThan(0)
+      })
+
+      it("oro stotelė: rinkinys iš DB katalogo, kurį /store/kits/validate patvirtina kaip užsakomą", async () => {
+        const res = await api.post("/store/kit-wizard/recommend", { projectId: "weather-station" }, fx.storeHeaders)
+
+        expect(res.status).toBe(200)
+        const { recommendation } = res.data
+        expect(recommendation.status).toBe("complete")
+        expect(recommendation.items.map((item: { handle: string }) => item.handle)).toEqual(
+          expect.arrayContaining(["bme280-modulis-3v3", "ssd1306-oled-0-96"])
+        )
+
+        // Tas pats rinkinys per įprastą patikros kelią (variantų id iš DB)
+        const validation = await api.post(
+          "/store/kits/validate",
+          {
+            items: recommendation.items.map((item: { variantId: string; quantity: number }) => ({
+              variant_id: item.variantId,
+              quantity: item.quantity,
+            })),
+          },
+          fx.storeHeaders
+        )
+        expect(validation.data.report.isOrderable).toBe(true)
+        expect(validation.data.report.summary).toEqual(recommendation.report.summary)
+      })
+
+      it("NFR-2: nežinomas projektas ir per ilga juosta → 400", async () => {
+        const unknown = await api
+          .post("/store/kit-wizard/recommend", { projectId: "robot" }, fx.storeHeaders)
+          .catch((error) => error.response)
+        const tooLong = await api
+          .post("/store/kit-wizard/recommend", { projectId: "led-lighting", led: { lengthM: 500 } }, fx.storeHeaders)
+          .catch((error) => error.response)
+
+        expect(unknown.status).toBe(400)
+        expect(tooLong.status).toBe(400)
+      })
+    })
 
     describe("POST /store/kits/validate", () => {
       it("ESP32 + HC-SR04: R3 klaida, rinkinys neužsakomas", async () => {
@@ -75,6 +122,43 @@ medusaIntegrationTestRunner({
           fx.storeHeaders
         )
         expect(res.data.unknown_variant_ids).toEqual(["variant_nera"])
+      })
+    })
+
+    describe("GET /store/component-specs (FR-2)", () => {
+      it("BME280: specifikacija su I2C adresais ir datasheet nuoroda", async () => {
+        const res = await api.get(
+          `/store/component-specs?product_id=${fx.productByHandle["bme280-modulis-3v3"]}`,
+          fx.storeHeaders
+        )
+
+        expect(res.status).toBe(200)
+        const spec = res.data.component_spec
+        expect(spec.category).toBe("sensor")
+        expect(spec.supply_voltage_max_v).toBeCloseTo(3.6)
+        expect(spec.is_five_volt_tolerant).toBe(false)
+        expect(spec.interfaces[0]).toMatchObject({ type: "i2c", i2c_addresses: [0x76, 0x77] })
+        expect(spec.datasheet_url).toContain("bst-bme280-ds002")
+        // Vidiniai laukai pirkėjui negrąžinami
+        expect(spec.created_at).toBeUndefined()
+      })
+
+      it("nežinomas produktas → component_spec: null, ne klaida", async () => {
+        const res = await api.get("/store/component-specs?product_id=prod_nera", fx.storeHeaders)
+        expect(res.status).toBe(200)
+        expect(res.data.component_spec).toBeNull()
+      })
+
+      it("NFR-2: be product_id → 400", async () => {
+        const res = await api.get("/store/component-specs", fx.storeHeaders).catch((error) => error.response)
+        expect(res.status).toBe(400)
+      })
+
+      it("NFR-3: be publishable key → klaida", async () => {
+        const res = await api
+          .get(`/store/component-specs?product_id=${fx.productByHandle["hc-sr04"]}`)
+          .catch((error) => error.response)
+        expect(res.status).toBeGreaterThanOrEqual(400)
       })
     })
 
