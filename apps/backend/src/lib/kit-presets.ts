@@ -72,7 +72,14 @@ export const KIT_PRESETS: KitPreset[] = [
       {
         key: "strip",
         label: "LED juosta",
-        allowedHandles: ["ws2812b-juosta-1m", "ws2811-juosta-12v", "cob-juosta-12v", "cob-juosta-24v"],
+        allowedHandles: [
+          "ws2812b-juosta-30-led-m",
+          "ws2812b-juosta-1m",
+          "ws2812b-juosta-144-led-m",
+          "ws2811-juosta-12v",
+          "cob-juosta-12v",
+          "cob-juosta-24v",
+        ],
         default: { handle: "ws2812b-juosta-1m", quantity: 2 },
         quantity: { label: "Metrai", min: 1, max: 20 },
       },

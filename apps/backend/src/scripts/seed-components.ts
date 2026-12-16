@@ -32,6 +32,7 @@ import {
 } from "@medusajs/framework/utils"
 import type { ExecArgs, MedusaContainer } from "@medusajs/framework/types"
 import { COMPONENT_CATEGORIES } from "../lib/component-categories"
+import { PSU_VARIANTS, type PsuVariant } from "../lib/psu-variants"
 
 /** Produktai kuriami dalimis, kad viena klaida neatšauktų viso katalogo. */
 const BATCH_SIZE = 10
@@ -66,41 +67,6 @@ type ComponentSeed = {
       metadata?: Record<string, unknown>
     }>
   }
-}
-
-/**
- * Maitinimo šaltinių variantai: srovė (A), vardinė galia pagal gamintojo
- * ženklinimą (W, jei nurodyta) ir orientacinė kaina EUR (keičiama admin'e).
- * 24 V eilutė pagal tiekėjo modelių eilę 24V1A25W … 24V20A480W.
- */
-type PsuVariant = { currentA: number; powerW?: number; priceEur: number }
-
-const PSU_VARIANTS: Record<5 | 12 | 24, PsuVariant[]> = {
-  5: [
-    { currentA: 2, priceEur: 6.9 },
-    { currentA: 5, priceEur: 9.9 },
-    { currentA: 6, priceEur: 10.9 },
-    { currentA: 8, priceEur: 12.9 },
-    { currentA: 10, priceEur: 14.9 },
-  ],
-  12: [
-    { currentA: 2, priceEur: 7.9 },
-    { currentA: 5, priceEur: 10.9 },
-    { currentA: 6, priceEur: 11.9 },
-    { currentA: 8, priceEur: 13.9 },
-    { currentA: 10, priceEur: 15.9 },
-  ],
-  24: [
-    { currentA: 1, powerW: 25, priceEur: 6.9 },
-    { currentA: 2, powerW: 48, priceEur: 8.9 },
-    { currentA: 3, powerW: 72, priceEur: 10.9 },
-    { currentA: 5, powerW: 120, priceEur: 12.9 },
-    { currentA: 6.2, powerW: 150, priceEur: 14.9 },
-    { currentA: 10, powerW: 240, priceEur: 19.9 },
-    { currentA: 12.5, powerW: 300, priceEur: 23.9 },
-    { currentA: 15, powerW: 350, priceEur: 27.9 },
-    { currentA: 20, powerW: 480, priceEur: 34.9 },
-  ],
 }
 
 /** „6,2 A / 150 W“ – lietuviškas dešimtainis kablelis. */
@@ -333,6 +299,29 @@ export const COMPONENTS: ComponentSeed[] = [
   },
 
   // --- LED apšvietimas (juostos parduodamos metrais: kiekis = metrai) ------
+  // Kainos orientacinės (keičiamos admin'e), kaip ir kitų prekių.
+  {
+    category: "led-apsvietimas",
+    handle: "ws2812b-juosta-30-led-m",
+    sku: "LED-WS2812B-5V-30",
+    title: "WS2812B adresuojama LED juosta 5 V, 30 LED/m (1 m)",
+    subtitle: "Kaina už 1 metrą; reti taškai, mažiausia srovė",
+    description:
+      "RGB LED juosta su individualiai adresuojamais WS2812B diodais, 30 vnt. metre: matyti atskiri šviesos taškai. Tinka dekoratyviam apšvietimui ir ilgesniems ruožams iš 5 V šaltinio. Valdoma mikrovaldikliu arba adresuojamų juostų valdikliu.",
+    priceEur: 6.9,
+    weightG: 25,
+  },
+  {
+    category: "led-apsvietimas",
+    handle: "ws2812b-juosta-144-led-m",
+    sku: "LED-WS2812B-5V-144",
+    title: "WS2812B adresuojama LED juosta 5 V, 144 LED/m (1 m)",
+    subtitle: "Kaina už 1 metrą; labai tankūs taškai, didelė srovė",
+    description:
+      "RGB LED juosta su 144 individualiai adresuojamais WS2812B diodais metre: taškai beveik susilieja, tinka ryškiems efektams. Ima daug srovės, todėl reikia galingo 5 V maitinimo šaltinio, o ilgesnei juostai maitinimą verta jungti keliose vietose.",
+    priceEur: 19.9,
+    weightG: 40,
+  },
   {
     category: "led-apsvietimas",
     handle: "ws2811-juosta-12v",

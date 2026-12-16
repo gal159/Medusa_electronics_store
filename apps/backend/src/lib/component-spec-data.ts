@@ -478,6 +478,46 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
     mcu: null,
   },
 
+  // 30 ir 144 LED/m: tas pats lustas (VDD, VIH kaip aukščiau), skiriasi tik srovė metrui.
+  // BTF-LIGHTING „WS2812B ... DC5V“ aprašymas, Features → Power (perskaityta 2026-12-16).
+  "ws2812b-juosta-30-led-m": {
+    category: "actuator",
+    supplyVoltageMinV: 3.5,
+    supplyVoltageMaxV: 5.3,
+    logicVoltageV: null,
+    inputHighMinV: 3.5,
+    isFiveVoltTolerant: true,
+    // „30leds/m – Max 6W/meter“ prie 5 V → 6 W / 5 V = 1 200 mA/m
+    currentTypMa: null,
+    currentMaxMa: 1200,
+    datasheetUrl: "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf",
+    datasheetNote:
+      "WS2812B: Absolute Maximum Ratings (VDD 3,5–5,3 V), Electrical Characteristics (VIH 0,7·VDD). Srovė metrui: BTF-LIGHTING „WS2812B ... DC5V“ prekės aprašymas, Power: 30 LED/m maks. 6 W/m (https://www.btf-lighting.com/products/ws2812b-rgb-addressable-led-strip-dc5v)",
+    attributes: { ledProtocol: "ws2812b", perMeter: true },
+    interfaces: [{ type: "digital_io", pinCount: 1 }],
+    powerRails: [],
+    mcu: null,
+  },
+
+  "ws2812b-juosta-144-led-m": {
+    category: "actuator",
+    supplyVoltageMinV: 3.5,
+    supplyVoltageMaxV: 5.3,
+    logicVoltageV: null,
+    inputHighMinV: 3.5,
+    isFiveVoltTolerant: true,
+    // „144leds/m – Max 25W/meter“ prie 5 V → 25 W / 5 V = 5 000 mA/m
+    currentTypMa: null,
+    currentMaxMa: 5000,
+    datasheetUrl: "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf",
+    datasheetNote:
+      "WS2812B: Absolute Maximum Ratings (VDD 3,5–5,3 V), Electrical Characteristics (VIH 0,7·VDD). Srovė metrui: BTF-LIGHTING „WS2812B ... DC5V“ prekės aprašymas, Power: 144 LED/m maks. 25 W/m (https://www.btf-lighting.com/products/ws2812b-rgb-addressable-led-strip-dc5v)",
+    attributes: { ledProtocol: "ws2812b", perMeter: true },
+    interfaces: [{ type: "digital_io", pinCount: 1 }],
+    powerRails: [],
+    mcu: null,
+  },
+
   "ws2811-juosta-12v": {
     category: "actuator",
     // Working Voltage: DC 12V (BTF-LIGHTING 12V WS2811 5050 prekės aprašymas)
