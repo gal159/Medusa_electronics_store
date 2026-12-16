@@ -4,15 +4,24 @@ import Back from "@modules/common/icons/back"
 import FastDelivery from "@modules/common/icons/fast-delivery"
 import Refresh from "@modules/common/icons/refresh"
 
+import TechnicalSpec from "@modules/products/components/technical-spec"
+import type { StoreComponentSpec } from "@modules/products/components/technical-spec/types"
 import Accordion from "./accordion"
 import { HttpTypes } from "@medusajs/types"
 
 type ProductTabsProps = {
   product: HttpTypes.StoreProduct
+  componentSpec?: StoreComponentSpec | null
 }
 
-const ProductTabs = ({ product }: ProductTabsProps) => {
+const TECHNICAL_SPEC_TAB = "Techninė specifikacija"
+
+const ProductTabs = ({ product, componentSpec = null }: ProductTabsProps) => {
   const tabs = [
+    {
+      label: TECHNICAL_SPEC_TAB,
+      component: <TechnicalSpec spec={componentSpec} />,
+    },
     {
       label: "Prekės informacija",
       component: <ProductInfoTab product={product} />,
@@ -25,7 +34,7 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
 
   return (
     <div className="w-full">
-      <Accordion type="multiple">
+      <Accordion type="multiple" defaultValue={[TECHNICAL_SPEC_TAB]}>
         {tabs.map((tab, i) => (
           <Accordion.Item
             key={i}
@@ -41,7 +50,7 @@ const ProductTabs = ({ product }: ProductTabsProps) => {
   )
 }
 
-const ProductInfoTab = ({ product }: ProductTabsProps) => {
+const ProductInfoTab = ({ product }: { product: HttpTypes.StoreProduct }) => {
   return (
     <div className="text-small-regular py-8">
       <div className="grid grid-cols-2 gap-x-8">
