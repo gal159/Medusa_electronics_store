@@ -11,7 +11,7 @@ describe("evaluateKit", () => {
 
     expect(report.summary.errors).toBe(0)
     expect(report.isOrderable).toBe(true)
-    expect(report.evaluatedRuleIds).toEqual(["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"])
+    expect(report.evaluatedRuleIds).toEqual(["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"])
   })
 
   it("scenarijus 2: ESP32 + HC-SR04 turi R3 klaidą ir nėra užsakomas", () => {

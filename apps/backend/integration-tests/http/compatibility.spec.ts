@@ -255,7 +255,7 @@ medusaIntegrationTestRunner({
       it("taisyklių sąrašas admin'ui", async () => {
         const res = await api.get("/admin/compatibility/rules", fx.adminHeaders)
         expect(res.data.rules.map((rule: { id: string }) => rule.id)).toEqual([
-          "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9",
+          "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10",
         ])
       })
     })

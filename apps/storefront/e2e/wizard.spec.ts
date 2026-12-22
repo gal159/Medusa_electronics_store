@@ -47,6 +47,8 @@ test.describe("Rinkinio vedlys", () => {
     await page.getByTestId("wizard-alternative").filter({ hasText: "30 taškų metre, 5 m" }).click()
     await expect(page.getByTestId("wizard-result")).toHaveAttribute("data-status", "complete")
     await expect(page.getByTestId("wizard-items")).toContainText("8 A")
+    // R10 paprasta kalba: 5 m juosta – maitinimas keliose vietose
+    await expect(page.getByTestId("wizard-extras")).toContainText("keliose vietose")
 
     // „Noriu pakeisti“: tas pats rinkinys konfigūratoriuje, jo patikra be klaidų
     await page.getByTestId("wizard-edit").click()

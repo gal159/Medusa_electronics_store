@@ -40,6 +40,9 @@ export const EXTRA_TEXTS = {
   usbCharger: "USB įkroviklis į elektros lizdą (pvz., telefono): ši plokštė maitinama per USB.",
   batteryCell: "18650 akumuliatorius: į laikiklį jis neįeina.",
   powerBank: "Išorinė USB baterija (power bank): šiai plokštei baterijos laikiklis netinka.",
+  // R10: tas pats sakinys paprasta kalba (Adafruit NeoPixel Überguide, „Distributing Power“)
+  powerInjection:
+    "Ilga juosta: maitinimo laidus junkite keliose vietose, kas 2 metrus, kitaip tolimas galas švies blankiau ir gelsviau. Papildomi laidai į rinkinį neįeina.",
   mb102Adapter: "Maitinimo adapteris papildomam maitinimo moduliui (parduotuvėje tinkamo nėra).",
   // LED maitinimo šaltinis – blokas su gnybtais 230 V laidui (seed-components.ts aprašymas)
   mainsWiring:

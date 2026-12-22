@@ -11,6 +11,7 @@ import { r6PinBudget } from "./r6-pin-budget"
 import { r7AdcWithWifi } from "./r7-adc-with-wifi"
 import { r8Accessories } from "./r8-accessories"
 import { r9LedControl } from "./r9-led-control"
+import { r10PowerInjection } from "./r10-power-injection"
 
 export const ALL_RULES: readonly CompatibilityRule[] = [
   r1McuPresence,
@@ -22,6 +23,7 @@ export const ALL_RULES: readonly CompatibilityRule[] = [
   r7AdcWithWifi,
   r8Accessories,
   r9LedControl,
+  r10PowerInjection,
 ]
 
 export {
@@ -34,4 +36,5 @@ export {
   r7AdcWithWifi,
   r8Accessories,
   r9LedControl,
+  r10PowerInjection,
 }

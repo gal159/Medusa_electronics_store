@@ -9,7 +9,7 @@
  *  4. kiekviena kombinacija papildoma iki pilno rinkinio (completeness.ts),
  *     tikrinama `evaluateKit` ir taisoma pagal jo pasiūlymus (repair.ts);
  *  5. iš rinkinių be klaidų išrenkamas geriausias leksikografiškai:
- *     mažiau įspėjimų → mažiau taisymų → mažiau „Ką dar reikės“ → mažiau
+ *     mažiau įspėjimų apie dalis → mažiau taisymų → mažiau „Ką dar reikės“ → mažiau
  *     eilučių → pirmenybė.
  * Jei rinkinio be klaidų nėra – paaiškinimas paprasta kalba ir artimiausi
  * tinkami variantai. Rezultatas deterministinis.
@@ -17,7 +17,7 @@
 import { evaluateKit } from "../engine"
 import type { ValidationReport } from "../engine/types"
 import { resolveAnswers, type Requirements } from "./answers"
-import { completeKit } from "./completeness"
+import { completeKit, EXTRA_TEXTS } from "./completeness"
 import { lineTitle, makeLine, toSnapshot, type KitLine } from "./kit-lines"
 import {
   ADDRESSABLE_STRIPS,
@@ -43,6 +43,14 @@ import type {
 } from "./types"
 
 export const MAX_CANDIDATE_KITS = 500
+
+/**
+ * Įspėjimai apie montavimą, ne apie dalių suderinamumą (R10: maitinimo
+ * įvedimas ilgoje juostoje). Jie neturi įtakos rinkinio pasirinkimui: kitaip
+ * vedlys rinktųsi 12 V juostą vien todėl, kad jos R10 netikrina. Naudotojui
+ * jie parodomi „Ką dar reikės“ sąraše.
+ */
+const INSTALLATION_ADVICE_RULE_IDS = ["R10"]
 export const MAX_REPAIR_ROUNDS = 3
 
 type Evaluate = (snapshot: Parameters<typeof evaluateKit>[0]) => ValidationReport
@@ -246,6 +254,9 @@ function evaluateCandidate(base: KitLine[], req: Requirements, catalog: Catalog,
   }
 
   const { lines, extras } = completion
+  const componentWarnings = report.results.filter(
+    (result) => result.severity === "warning" && !INSTALLATION_ADVICE_RULE_IDS.includes(result.ruleId)
+  ).length
   const preference = lines.reduce((sum, line) => sum + line.preference, 0)
   const fixes = lines.filter((line) => line.role === "fix").length
   return {
@@ -254,7 +265,7 @@ function evaluateCandidate(base: KitLine[], req: Requirements, catalog: Catalog,
     report,
     // Rikiavimas: mažiau įspėjimų → mažiau taisymų (signalų tiltelių ir pan.,
     // paprastesnis sujungimas) → mažiau „Ką dar reikės“ → mažiau eilučių → pirmenybė.
-    score: [report.summary.warnings, fixes, extras.length, lines.length, preference],
+    score: [componentWarnings, fixes, extras.length, lines.length, preference],
     signature: lines
       .map((line) => `${line.handle}:${line.variantId}:${line.quantity}`)
       .sort()
@@ -375,7 +386,10 @@ function toRecommendation(
     report: evaluated.report,
     assumed: req.assumed,
     unmet,
-    extraRequirements: evaluated.extras,
+    extraRequirements: [
+      ...evaluated.extras,
+      ...(evaluated.report.results.some((result) => result.ruleId === "R10") ? [EXTRA_TEXTS.powerInjection] : []),
+    ],
     alternatives,
     consideredKits: considered,
   }

@@ -2,7 +2,7 @@
  * Poreikis → katalogo kandidatai. Kandidatų tvarka yra pirmenybė: kai
  * variklis kelis rinkinius įvertina vienodai, laimi ankstesnis kandidatas.
  * Ar kandidatas tinka konkrečiam rinkiniui, sprendžia ne ši lentelė, o
- * variklis (R1–R9).
+ * variklis (R1–R10).
  *
  * Čia ir projects.ts yra vedlio „domeno žinios“: pakeitus katalogą, keičiama
  * tik ši lentelė.

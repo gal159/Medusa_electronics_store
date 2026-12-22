@@ -110,6 +110,8 @@ test.describe("Rinkinio konfigūratorius", () => {
     await configurator.expectErrors(1)
     await expect(psu.getByTestId("slot-status")).toHaveText("Persilpnas")
     await expect(configurator.result("R4")).toContainText("8 800 mA")
+    // R10: 4 m WS2812B – maitinimą jungti bent 2 vietose (įspėjimas, ne klaida)
+    await expect(configurator.result("R10")).toContainText("bent 2 vietose")
     await expect(configurator.saveButton()).toBeDisabled()
 
     await psu.getByTestId("slot-apply-upgrade").click()

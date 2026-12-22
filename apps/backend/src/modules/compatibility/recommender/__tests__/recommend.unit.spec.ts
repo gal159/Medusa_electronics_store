@@ -129,6 +129,25 @@ describe("recommendKit: LED šaka", () => {
     }
   })
 
+  it("R10: ilga WS2812B juosta (30 LED/m × 5 m) – rinkinys tinka, o „Ką dar reikės“ primena apie maitinimą keliose vietose", () => {
+    const result = recommendKit(led({ light: "effects", density: "30", lengthM: 5, control: "phone" }), catalog)
+
+    expect(result.status).toBe("complete")
+    expect(result.report!.results.some((entry) => entry.ruleId === "R10" && entry.severity === "warning")).toBe(true)
+    expect(result.extraRequirements).toContain(EXTRA_TEXTS.powerInjection)
+  })
+
+  it("R10 nekeičia juostos pasirinkimo: 60 LED/m × 3 m lieka 5 V WS2812B, ne 12 V WS2811", () => {
+    const result = recommendKit(led({ light: "effects", density: "60", lengthM: 3, control: "phone" }), catalog)
+
+    expect(quantities(result.items)).toHaveProperty(["ws2812b-juosta-1m"], 3)
+    expect(result.extraRequirements).toContain(EXTRA_TEXTS.powerInjection)
+  })
+
+  it("2 m juostai (numatytoji) priminimo apie maitinimą keliose vietose nėra", () => {
+    expect(recommendKit({ projectId: "led-lighting" }, catalog).extraRequirements).not.toContain(EXTRA_TEXTS.powerInjection)
+  })
+
   it("„Nežinau“ visiems LED klausimams – numatytosios reikšmės ir jų paaiškinimai", () => {
     const result = recommendKit({ projectId: "led-lighting" }, catalog)
 

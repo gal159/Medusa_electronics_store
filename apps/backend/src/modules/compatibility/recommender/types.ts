@@ -1,7 +1,7 @@
 /**
  * Rinkinio vedlio (FR-15) tipai. Vedlys yra grynas TypeScript, kaip ir
  * variklis: gauna atsakymus ir jau įkeltą katalogą, grąžina rinkinį. Patikrą
- * atlieka tas pats `evaluateKit` (R1–R9), todėl vedlys savų suderinamumo
+ * atlieka tas pats `evaluateKit` (R1–R10), todėl vedlys savų suderinamumo
  * taisyklių neturi.
  */
 import type { ComponentSpecSnapshot, ValidationReport } from "../engine/types"
