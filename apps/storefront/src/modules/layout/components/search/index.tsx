@@ -1,6 +1,7 @@
 "use client"
 
 import { MagnifyingGlass } from "@medusajs/icons"
+import { SearchIcon } from "@modules/common/icons/store-icons"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -129,10 +130,10 @@ const Search = () => {
           open()
         }}
         aria-label="Ieškoti prekių"
-        className="flex items-center hover:text-ui-fg-base"
+        className="flex items-center hover:text-[#067c29] focus-visible:outline-none focus-visible:text-[#067c29]"
         data-testid="nav-search-button"
       >
-        <MagnifyingGlass />
+        <SearchIcon className="h-6 w-6" />
       </Link>
 
       <SearchDrawer isOpen={isOpen} close={close}>

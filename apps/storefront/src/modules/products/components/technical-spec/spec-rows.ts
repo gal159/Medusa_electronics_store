@@ -51,7 +51,10 @@ function supplyVoltage(min: number | null, max: number | null): string | null {
 
 function current(typ: number | null, max: number | null): string | null {
   if (typ === null && max === null) return null
-  if (typ === null || max === null || typ === max) return formatMa((max ?? typ) as number)
+  // Kai žinoma tik tipinė srovė (pvz., ESP32 – datasheet Max nenurodo),
+  // tai pasakoma aiškiai, kad nebūtų palaikyta didžiausia.
+  if (max === null) return `tipinė ${formatMa(typ as number)}`
+  if (typ === null || typ === max) return formatMa(max)
   return `tipinė ${formatMa(typ)}, maks. ${formatMa(max)}`
 }
 

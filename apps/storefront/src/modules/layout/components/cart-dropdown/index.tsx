@@ -15,6 +15,7 @@ import DeleteButton from "@modules/common/components/delete-button"
 import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { BagIcon } from "@modules/common/icons/store-icons"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { usePathname } from "next/navigation"
 import { Fragment, useEffect, useRef, useState } from "react"
@@ -110,10 +111,14 @@ const CartDropdown = ({
       <Popover className="relative h-full">
         <PopoverButton className="h-full">
           <LocalizedClientLink
-            className="hover:text-ui-fg-base"
+            className="flex items-center gap-1 hover:text-[#067c29] focus-visible:outline-none focus-visible:underline"
             href="/cart"
+            aria-label={`Krepšelis, prekių: ${totalItems}`}
             data-testid="nav-cart-link"
-          >{`Krepšelis (${totalItems})`}</LocalizedClientLink>
+          >
+            <BagIcon className="h-6 w-6" />
+            {`(${totalItems})`}
+          </LocalizedClientLink>
         </PopoverButton>
         <Transition
           show={cartDropdownOpen}

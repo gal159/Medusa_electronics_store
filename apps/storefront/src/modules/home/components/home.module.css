@@ -1,0 +1,462 @@
+/*
+ * Pradžios puslapio herojus ir projektų kortelės pagal studento maketą
+ * (landing page/svetaine). Dydžiai skaičiuojami konteinerio pločio vienetais
+ * (cqw), kad iliustracija ir tekstas mastelį keistų kartu. CSS modulis
+ * apriboja taisykles šiais komponentais: bendrų body ar h1 taisyklių nėra.
+ */
+
+/* Plotis sutampa su antraštės `content-container` (max 1440 px, 24 px kraštai). */
+.wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---- Herojus ---------------------------------------------------------- */
+
+.hero {
+  --ek-green: #009530;
+  --ek-green-dark: #096c32;
+  background: linear-gradient(112deg, #f9f9f9, #eee);
+  color: #090909;
+}
+
+.heroInner {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  align-items: center;
+  container-type: inline-size;
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  padding: 3cqw 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 4.7cqw;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.02;
+}
+
+.dot {
+  color: var(--ek-green);
+}
+
+.lead {
+  max-width: 43cqw;
+  margin: 1.6cqw 0 2.45cqw;
+  font-size: 1.735cqw;
+  letter-spacing: -0.02em;
+  line-height: 1.34;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.05cqw;
+  margin-bottom: 2.5cqw;
+}
+
+.btn,
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.btn {
+  height: 4.65cqw;
+  padding: 0 1.8cqw;
+  border: 1px solid #111;
+  border-radius: 0.72cqw;
+  background: white;
+  font-size: 1.52cqw;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btnPrimary {
+  background: black;
+  color: white;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  border-color: var(--ek-green-dark);
+  background: var(--ek-green-dark);
+  color: white;
+}
+
+.more {
+  gap: 0.4em;
+  padding-bottom: 0.12em;
+  border-bottom: 2px solid var(--ek-green);
+  font-size: 1.47cqw;
+}
+
+.more:hover,
+.more:focus-visible {
+  color: #067c29;
+}
+
+.icon {
+  width: 1.26em;
+  height: 1.26em;
+  flex: none;
+}
+
+.btn:focus-visible,
+.more:focus-visible,
+.card:focus-visible {
+  outline: 3px solid var(--ek-green);
+  outline-offset: 3px;
+}
+
+/* ---- Iliustracija: atskiri komponentai, užrašai ir patikros kortelė ---- */
+
+.art {
+  position: relative;
+  aspect-ratio: 1.4;
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/home/taskeliai.svg");
+  mask-image: radial-gradient(ellipse 42% 34% at 63% 20%, black, transparent),
+    radial-gradient(ellipse 40% 40% at 95% 73%, black, transparent),
+    radial-gradient(ellipse 30% 26% at 10% 99%, black, transparent);
+}
+
+.part {
+  position: absolute;
+  height: auto;
+}
+
+.wires {
+  width: 77%;
+  left: -3%;
+  bottom: 0;
+  transform: rotate(-5deg);
+}
+
+.board {
+  width: 51%;
+  left: 16%;
+  top: 7%;
+  transform: rotate(3deg);
+}
+
+.sensor {
+  width: 24%;
+  left: -1%;
+  top: 31%;
+}
+
+.display {
+  width: 32%;
+  left: 64%;
+  top: 16%;
+}
+
+/* Užrašas su linija ir tašku: linija pasukta pseudo-elementu, kad būtų
+   redaguojama CSS, o ne įpiešta paveikslėlyje. */
+.callout {
+  position: absolute;
+  border-bottom: 0.22cqw solid;
+  font-size: 2.66cqw;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.callout::before,
+.callout::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 100%;
+  background: currentColor;
+}
+
+.callout::after {
+  width: 6.5cqw;
+  height: 0.22cqw;
+  transform: rotate(52deg);
+  transform-origin: left center;
+}
+
+.callout::before {
+  width: 1cqw;
+  height: 1cqw;
+  margin: 4.65cqw 0 0 3.5cqw;
+  border-radius: 50%;
+}
+
+.calloutBme {
+  left: 4%;
+  top: 21%;
+}
+
+.calloutEsp {
+  left: 22%;
+  top: 8%;
+  padding-right: 3%;
+}
+
+.calloutOled {
+  right: 1%;
+  top: 10%;
+}
+
+.calloutOled::before,
+.calloutOled::after {
+  left: 0;
+}
+
+.calloutOled::after {
+  transform: rotate(128deg);
+}
+
+.calloutOled::before {
+  margin-left: -4.5cqw;
+}
+
+.status {
+  position: absolute;
+  right: 0;
+  bottom: 6%;
+  width: 53%;
+  padding: 2.1cqw 2.6cqw;
+  border-radius: 2cqw;
+  background: #fffffffa;
+  box-shadow: 0 1.8cqw 4cqw #0002;
+  letter-spacing: -0.03em;
+}
+
+.statusTitle,
+.statusChecks,
+.statusCheck {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.statusTitle {
+  margin: 0;
+  font-size: 3.26cqw;
+  font-weight: 800;
+}
+
+.statusTitle .icon {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.statusChecks {
+  justify-content: space-between;
+  margin: 1.55cqw 0 0;
+  padding: 1.8cqw 0 0;
+  border-top: 1px solid #ddd;
+  font-size: 2.1cqw;
+  font-weight: 700;
+  list-style: none;
+}
+
+.statusCheck {
+  gap: 0.3em;
+  white-space: nowrap;
+}
+
+/* ---- „Ką norite sukurti?“ --------------------------------------------- */
+
+.projects {
+  --ek-green: #009530;
+  container-type: inline-size;
+  padding-bottom: 24px;
+  color: #090909;
+}
+
+.projectsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2.1cqw 0 1.65cqw;
+}
+
+.projectsTitle {
+  margin: 0;
+  font-size: 3.26cqw;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  height: 13.6cqw;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 2.35cqw 1.9cqw;
+  border-radius: 1.1cqw;
+  background: linear-gradient(115deg, #f3f3f3, #e7e7e7);
+  font-size: 2.24cqw;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+.card .icon {
+  width: 1em;
+  height: 1em;
+}
+
+.cardImage {
+  position: absolute;
+  z-index: -1;
+  height: auto;
+  transition: scale 0.2s;
+}
+
+.card:hover .cardImage,
+.card:focus-visible .cardImage {
+  scale: 1.04;
+}
+
+.led {
+  width: 58%;
+  right: 1%;
+  top: 5%;
+}
+
+.weather {
+  width: 72%;
+  right: -3%;
+  bottom: -10%;
+}
+
+.motion {
+  width: 58%;
+  right: 2%;
+  top: -5%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .cardImage {
+    transition: none;
+  }
+}
+
+/* ---- Planšetė ir telefonas: viena kolona ------------------------------- */
+
+@media (max-width: 800px) {
+  .heroInner {
+    display: block;
+    max-width: 560px;
+  }
+
+  .copy {
+    padding: 7cqw 0 0;
+  }
+
+  .title {
+    font-size: 10cqw;
+  }
+
+  .lead {
+    max-width: none;
+    margin: 4cqw 0;
+    font-size: 4.2cqw;
+  }
+
+  .ctas {
+    gap: 2cqw;
+    margin-bottom: 4cqw;
+  }
+
+  .btn {
+    flex: 1;
+    height: 12cqw;
+    padding: 0 1cqw;
+    border-radius: 2cqw;
+    gap: 1.3cqw;
+    font-size: 3.65cqw;
+  }
+
+  .more {
+    font-size: 3.8cqw;
+  }
+
+  .art {
+    margin-top: 3cqw;
+  }
+
+  /* Telefone iliustracija siaura, todėl kortelė didesnė, kad tekstas būtų įskaitomas (~11–16 px). */
+  .status {
+    width: 72%;
+    padding: 3cqw 3.6cqw;
+    border-radius: 3cqw;
+  }
+
+  .statusTitle {
+    font-size: 4.6cqw;
+  }
+
+  .statusChecks {
+    margin-top: 2cqw;
+    padding-top: 2.4cqw;
+    font-size: 3.2cqw;
+  }
+
+  .projects {
+    max-width: 560px;
+  }
+
+  .projectsHead {
+    margin: 6cqw 0 4cqw;
+  }
+
+  .projectsTitle {
+    font-size: 6.8cqw;
+  }
+
+  .more.projectsMore {
+    font-size: 3.8cqw;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 3cqw;
+  }
+
+  .card {
+    height: 40cqw;
+    padding: 7cqw;
+    border-radius: 3cqw;
+    font-size: 7cqw;
+  }
+}

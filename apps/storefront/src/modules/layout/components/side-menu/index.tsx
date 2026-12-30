@@ -10,11 +10,13 @@ import { Fragment } from "react"
 import CountrySelect from "../country-select"
 import LanguageSelect from "../language-select"
 import { Locale } from "@lib/data/locales"
+import { MenuIcon } from "@modules/common/icons/store-icons"
 
 
 const SideMenuItems = {
   Pradžia: "/",
   Prekės: "/store",
+  "Rinkinio vedlys": "/configurator/vedlys",
   Konfigūratorius: "/configurator",
   Paskyra: "/account",
   Krepšelis: "/cart",
@@ -39,9 +41,11 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
               <div className="relative flex h-full">
                 <Popover.Button
                   data-testid="nav-menu-button"
-                  className="relative h-full flex items-center transition-all ease-out duration-200 focus:outline-none hover:text-ui-fg-base"
+                  className="relative h-full flex items-center gap-2 transition-all ease-out duration-200 focus:outline-none focus-visible:underline hover:text-[#067c29]"
+                  aria-label="Meniu"
                 >
-                  Meniu
+                  <MenuIcon className="h-6 w-6" />
+                  <span className="hidden xsmall:inline">Meniu</span>
                 </Popover.Button>
               </div>
 
