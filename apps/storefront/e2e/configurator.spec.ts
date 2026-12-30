@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { ConfiguratorPage } from "./configurator.page"
+import { ConfiguratorPage, parseEur } from "./configurator.page"
 
 /**
  * Konfigūratoriaus E2E scenarijai (FR-4, FR-5, FR-6, FR-7, FR-9).
@@ -23,10 +23,11 @@ test.describe("Rinkinio konfigūratorius", () => {
     await r3.getByTestId("apply-suggestion").click()
 
     await configurator.expectErrors(0)
-    await expect(configurator.summary()).toContainText("Rinkinys suderinamas")
+    await expect(configurator.summary()).toContainText("Klaidų nerasta")
     await expect(configurator.result("R3")).toContainText("Informacija")
     await expect(configurator.saveButton()).toBeEnabled()
 
+    await page.getByTestId("kit-name-edit").click()
     await page.getByTestId("kit-name").fill("E2E atstumo matuoklis")
     await configurator.saveButton().click()
 
@@ -88,7 +89,7 @@ test.describe("Rinkinio konfigūratorius", () => {
     await configurator.add("maitinimas", "led-maitinimo-saltinis-5v")
 
     await configurator.expectErrors(0)
-    await expect(page.getByTestId("kit-summary")).toContainText("LED maitinimo šaltinis 5 V (5 A)")
+    await expect(page.getByTestId("kit-line-led-maitinimo-saltinis-5v")).toContainText("Variantas: 5 A")
     await expect(configurator.saveButton()).toBeEnabled()
   })
 
@@ -160,11 +161,73 @@ test.describe("Rinkinio konfigūratorius", () => {
     await expect(configurator.saveButton()).toBeEnabled()
   })
 
+  test("F (FR-4): +1 vnt. padidina sumą vieneto kaina; pašalinus eilutę suma ir patikra perskaičiuojamos", async ({
+    page,
+  }) => {
+    const configurator = new ConfiguratorPage(page)
+    await configurator.open()
+
+    await configurator.add("mikrovaldikliai", "esp32-devkit-v1")
+    await configurator.add("jutikliai", "hc-sr04")
+    await configurator.expectErrors(1)
+
+    const summary = page.getByTestId("kit-summary")
+    const esp32Line = summary.getByTestId("kit-line-esp32-devkit-v1")
+    const sensorLine = summary.getByTestId("kit-line-hc-sr04")
+    const total = summary.getByTestId("kit-total")
+
+    const esp32Price = parseEur(await esp32Line.getByTestId("kit-line-price").innerText())
+    const unitPrice = parseEur(await sensorLine.getByTestId("kit-line-price").innerText())
+    await expect.poll(async () => parseEur(await total.innerText())).toBeCloseTo(esp32Price + unitPrice, 2)
+
+    // Kiekis +1: suma padidėja tiksliai vieneto kaina
+    await sensorLine.getByRole("button", { name: "Padidinti kiekį" }).click()
+    await expect(sensorLine.getByTestId("quantity")).toHaveText("2")
+    await expect.poll(async () => parseEur(await total.innerText())).toBeCloseTo(esp32Price + 2 * unitPrice, 2)
+
+    // Eilutės pašalinimas (kiekis iki 0): lieka tik ESP32 kaina, R3 klaida dingsta
+    await sensorLine.getByRole("button", { name: "Sumažinti kiekį" }).click()
+    await sensorLine.getByRole("button", { name: "Sumažinti kiekį" }).click()
+    await expect(sensorLine).toHaveCount(0)
+    await expect.poll(async () => parseEur(await total.innerText())).toBeCloseTo(esp32Price, 2)
+    await configurator.expectErrors(0)
+    await expect(configurator.result("R3")).toHaveCount(0)
+  })
+
+  test("G: paieška kategorijoje ir rinkinio išvalymas su patvirtinimu", async ({ page }) => {
+    const configurator = new ConfiguratorPage(page)
+    await configurator.open()
+    await configurator.add("mikrovaldikliai", "esp32-devkit-v1")
+
+    // Paieška filtruoja aktyvią kategoriją; be rezultatų siūloma išvalyti paiešką
+    const search = page.getByTestId("component-search")
+    await search.fill("pico")
+    await expect(page.getByTestId("visible-count")).toHaveText("1")
+    await search.fill("nera tokio")
+    await page.getByTestId("search-clear").click()
+    await expect(page.getByTestId("visible-count")).toHaveText("4")
+
+    // Kategorijos keitimas valo paiešką, bet ne rinkinį
+    await search.fill("pico")
+    await configurator.selectCategory("maitinimas")
+    await expect(search).toHaveValue("")
+    await expect(page.getByTestId("kit-line-esp32-devkit-v1")).toBeVisible()
+
+    // Atšaukus išvalymą niekas neprarandama; patvirtinus grįžtama į tuščią būseną
+    await page.getByTestId("clear-kit").click()
+    await page.getByTestId("clear-kit-cancel").click()
+    await expect(page.getByTestId("kit-line-esp32-devkit-v1")).toBeVisible()
+    await page.getByTestId("clear-kit").click()
+    await page.getByTestId("clear-kit-yes").click()
+    await expect(page.getByTestId("validation-panel")).toContainText("Pasirinkite pirmą komponentą")
+    await expect(configurator.saveButton()).toBeDisabled()
+  })
+
   test("Tuščias rinkinys: patikros nėra, mygtukas neaktyvus", async ({ page }) => {
     const configurator = new ConfiguratorPage(page)
     await configurator.open()
 
-    await expect(page.getByTestId("validation-panel")).toContainText("Pridėkite komponentų")
+    await expect(page.getByTestId("validation-panel")).toContainText("Pasirinkite pirmą komponentą")
     await expect(configurator.saveButton()).toBeDisabled()
   })
 })

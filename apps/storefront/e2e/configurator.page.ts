@@ -9,8 +9,16 @@ export class ConfiguratorPage {
     await expect(this.page.getByTestId("configurator")).toBeVisible()
   }
 
+  /** Kategorija eilėje arba, jei jos ten nėra, per „Daugiau“ meniu. */
   async selectCategory(handle: string) {
-    await this.page.getByTestId(`category-${handle}`).click()
+    const chip = this.page.getByTestId(`category-${handle}`)
+    if (await chip.isVisible()) {
+      await chip.click()
+      return
+    }
+    await this.page.getByTestId("category-more").click()
+    await this.page.getByTestId(`category-more-${handle}`).click()
+    await expect(chip).toHaveAttribute("aria-pressed", "true")
   }
 
   component(handle: string): Locator {
@@ -65,4 +73,9 @@ export class ConfiguratorPage {
   async expectErrors(count: number) {
     await expect(this.summary()).toContainText(`Klaidų: ${count},`)
   }
+}
+
+/** „€12.90“ arba „€1,234.50“ → skaičius (eurais). Kainos formatuojamos `convertToLocale`. */
+export function parseEur(text: string): number {
+  return Number(text.replace(/[^\d.]/g, ""))
 }

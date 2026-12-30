@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react"
 
+import Image from "next/image"
+
 import { convertToLocale } from "@lib/util/money"
+import { ArrowRightIcon } from "@modules/common/icons/store-icons"
 import Thumbnail from "@modules/products/components/thumbnail"
 
 import type { Selection } from "../templates"
@@ -53,6 +56,11 @@ type SlotData = {
 
 type SlotActions = Pick<Props, "onSetSlotItem" | "onChangeQuantity" | "onReplaceVariant">
 
+/** Šablono iliustracija juostoje (tas pats failas, kaip pradžios puslapio LED kortelėje). */
+const PRESET_IMAGES: Record<string, string> = {
+  "led-rinkinys": "/home/led-juosta.webp",
+}
+
 const BADGE_CLASS: Record<Tone, string> = {
   ok: "bg-ui-tag-green-bg text-ui-tag-green-text",
   warning: "bg-ui-tag-orange-bg text-ui-tag-orange-text",
@@ -95,14 +103,22 @@ export default function PresetPanel({
 
   if (!activePreset) {
     return (
-      <section className="rounded-lg border border-ui-border-base p-5 flex flex-col gap-3" data-testid="preset-list">
-        <h2 className="text-large-semi">Pradėti nuo šablono</h2>
-        <ul className="flex flex-col gap-3">
-          {presets.map((preset) => (
-            <li key={preset.id} className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-base-semi">{preset.name}</p>
-                <p className="text-small-regular text-ui-fg-subtle">{preset.description}</p>
+      <section aria-label="Rinkinių šablonai" className="flex flex-col gap-3" data-testid="preset-list">
+        {presets.map((preset) => {
+          const image = PRESET_IMAGES[preset.id]
+          return (
+            <div
+              key={preset.id}
+              className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[14px] border border-[#dedede] bg-[#f7f7f7] px-4 py-3 xsmall:flex-nowrap xsmall:px-5"
+            >
+              {image && (
+                <div className="relative hidden h-[72px] w-[120px] shrink-0 xsmall:block small:w-[150px]">
+                  <Image src={image} alt="" fill sizes="150px" className="object-contain" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1 xsmall:border-l xsmall:border-[#dedede] xsmall:pl-5" title={preset.description}>
+                <h2 className="text-xl font-extrabold tracking-tight text-[#121212]">{preset.name}</h2>
+                <p className="text-[15px] text-[#3d3d3d]">Pradėkite nuo paruošto šablono</p>
               </div>
               <button
                 type="button"
@@ -111,14 +127,15 @@ export default function PresetPanel({
                   setActivePresetId(preset.id)
                   setOpenSlotKey(null)
                 }}
-                className="shrink-0 rounded-md bg-ui-button-inverted px-3 py-1.5 text-small-regular text-ui-fg-on-inverted hover:bg-ui-button-inverted-hover"
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[#121212] bg-white px-4 text-[15px] font-semibold text-[#121212] hover:bg-[#121212] hover:text-white focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#09823b]"
                 data-testid={`apply-preset-${preset.id}`}
               >
                 Naudoti šabloną
+                <ArrowRightIcon className="h-4 w-4" />
               </button>
-            </li>
-          ))}
-        </ul>
+            </div>
+          )
+        })}
       </section>
     )
   }
@@ -126,7 +143,7 @@ export default function PresetPanel({
   const openSlot = activePreset.slots.find((slot) => slot.key === openSlotKey) ?? null
 
   return (
-    <section className="rounded-lg border border-ui-fg-base p-5 flex flex-col gap-5" data-testid="preset-panel">
+    <section className="rounded-[14px] border border-[#121212] p-5 flex flex-col gap-5" data-testid="preset-panel">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-large-semi">{activePreset.name}</h2>

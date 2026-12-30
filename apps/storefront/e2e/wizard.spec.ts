@@ -58,4 +58,24 @@ test.describe("Rinkinio vedlys", () => {
     await configurator.expectErrors(0)
     await expect(configurator.saveButton()).toBeEnabled()
   })
+
+  test("C: pradžios puslapio kortelė „LED apšvietimas“ atveria vedlį su pasirinktu projektu", async ({ page }) => {
+    await page.goto("/lt")
+    await page.getByTestId("home-project-led-lighting").click()
+    await page.waitForURL("**/lt/configurator/vedlys?projektas=led-lighting")
+
+    // Projekto klausimas praleistas: iškart klausiama apie šviesą
+    await expect(page.getByTestId("wizard-progress")).toHaveText("Klausimas 2 iš 5")
+    await expect(page.getByTestId("wizard-light-effects")).toBeVisible()
+
+    // „Atgal“ grąžina į projektų sąrašą
+    await page.getByTestId("wizard-back").click()
+    await expect(page.getByTestId("wizard-project-led-lighting")).toBeVisible()
+  })
+
+  test("D: nežinomas projektas nuorodoje → vedlys nuo projekto pasirinkimo", async ({ page }) => {
+    await page.goto("/lt/configurator/vedlys?projektas=nera-tokio")
+    await expect(page.getByTestId("wizard-project-weather-station")).toBeVisible()
+    await expect(page.getByTestId("wizard-progress")).toHaveCount(0)
+  })
 })

@@ -87,3 +87,6 @@ export type Recommendation = {
 /** Juostos ilgio ribos (sutampa su backend'o LED_LENGTH_MIN_M / LED_LENGTH_MAX_M). */
 export const LED_LENGTH_MIN_M = 1
 export const LED_LENGTH_MAX_M = 20
+
+/** URL parametras, kuriuo vedlys atidaromas su jau pasirinktu projektu (`/configurator/vedlys?projektas=led-lighting`). */
+export const WIZARD_PROJECT_PARAM = "projektas"

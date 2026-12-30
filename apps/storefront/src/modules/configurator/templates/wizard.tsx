@@ -38,9 +38,15 @@ type Props = {
   wizard: WizardData
   products: ConfiguratorProduct[]
   countryCode: string
+  /** Projektas iš URL (`?projektas=`); nežinomas id ignoruojamas. */
+  initialProjectId?: string
 }
 
 const DEFAULT_LENGTH_M = 2
+
+function answersForProject(idea: ProjectIdea): WizardAnswers {
+  return { projectId: idea.id, ...(idea.id === "custom" ? { customNeeds: [] } : {}) }
+}
 
 /**
  * Rinkinio vedlys (FR-15): keli paprasti klausimai → pilnas rinkinys.
@@ -48,10 +54,14 @@ const DEFAULT_LENGTH_M = 2
  * čia tik klausimų seka ir rezultato rodymas. Kiekvienas klausimas turi
  * „Nežinau“: tada backend'as parenka numatytąją reikšmę ir tai parodo.
  */
-export default function WizardTemplate({ wizard, products, countryCode }: Props) {
+export default function WizardTemplate({ wizard, products, countryCode, initialProjectId }: Props) {
   const router = useRouter()
-  const [answers, setAnswers] = useState<WizardAnswers | null>(null)
-  const [stepIndex, setStepIndex] = useState(0)
+  const initialProject = wizard.projects.find((entry) => entry.id === initialProjectId) ?? null
+  const [answers, setAnswers] = useState<WizardAnswers | null>(() =>
+    initialProject ? answersForProject(initialProject) : null
+  )
+  // Projektas jau pasirinktas, todėl pradedama nuo kito klausimo; „Atgal“ grąžina į projektų sąrašą
+  const [stepIndex, setStepIndex] = useState(initialProject ? 1 : 0)
   const [lengthDraft, setLengthDraft] = useState(DEFAULT_LENGTH_M)
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null)
   const [requestError, setRequestError] = useState<string | null>(null)
@@ -93,7 +103,7 @@ export default function WizardTemplate({ wizard, products, countryCode }: Props)
 
   const chooseProject = (idea: ProjectIdea) => {
     setLengthDraft(DEFAULT_LENGTH_M)
-    answer({ projectId: idea.id, ...(idea.id === "custom" ? { customNeeds: [] } : {}) })
+    answer(answersForProject(idea))
   }
 
   const back = () => setStepIndex((index) => Math.max(0, index - 1))
