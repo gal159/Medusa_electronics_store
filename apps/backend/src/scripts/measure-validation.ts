@@ -91,7 +91,7 @@ export default async function measureValidation({ container }: ExecArgs) {
   logger.info(`NFR-1 (${items.length} komponentų, ${MEASURED_RUNS} matavimų po ${WARMUP_RUNS} apšilimo)`)
   logger.info(summarize("  validate-kit workflow", workflowTimes))
   logger.info(summarize("  iš jo snapshot (DB)  ", snapshotTimes))
-  logger.info(summarize("  iš jo variklis R1–R8 ", engineTimes))
+  logger.info(summarize("  iš jo variklis R1–R10", engineTimes))
   logger.info(
     `  Kriterijus mediana < ${THRESHOLD_MS} ms: ${median < THRESHOLD_MS ? "ATITINKA" : "NEATITINKA"}`
   )

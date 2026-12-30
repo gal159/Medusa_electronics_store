@@ -58,15 +58,22 @@ export const COMPONENT_SPECS: Record<string, ComponentSpecData> = {
     logicVoltageV: 3.3,
     // VIH min = 0,75 × VDD = 2,475 V (ESP32 Series Datasheet v5.3, Table 5-3)
     inputHighMinV: 2.475,
-    // Absolute Maximum Ratings: leidžiama įėjimo įtampa max 3,6 V (Table 5-1)
+    // VIH max = VDD + 0,3 V = 3,6 V prie VDD 3,3 V (Table 5-3): 5 V signalas
+    // viršija leidžiamą GPIO įėjimo lygį. Table 5-1 3,6 V riba taikoma
+    // maitinimo išvadams (VDDA, VDD3P3...), ne GPIO.
     isFiveVoltTolerant: false,
-    currentTypMa: null,
-    // Wi-Fi TX 802.11b, +19,5 dBm: 240 mA (Table 5-4)
-    currentMaxMa: 240,
+    // Wi-Fi TX 802.11b, +19,5 dBm: 240 mA (Table 5-4). Tai Typ stulpelis,
+    // matuota 50 % darbo ciklu; Max dokumente nenurodytas, todėl maks. srovė
+    // paliekama null. Table 5-2 maitinimo šaltiniui rekomenduoja ≥ 0,5 A, bet
+    // tai šaltinio pajėgumas, ne čipo vartojimas. MCU plokštė R4 biudžete
+    // vartotoja nelaikoma (ji pati yra bėgelių šaltinis), todėl R4 rezultatams
+    // ši reikšmė įtakos neturi.
+    currentTypMa: 240,
+    currentMaxMa: null,
     datasheetUrl:
       "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
     datasheetNote:
-      "ESP32 Series Datasheet v5.3: Table 5-1 (abs. max 3,6 V), Table 5-3 (VIH 0,75·VDD, IOH 40 mA), Table 5-4 (TX 240 mA), 1.3 Features (34 GPIO, 2 I2C, 3 UART, 4 SPI, 18 ADC kanalų)",
+      "ESP32 Series Datasheet v5.3: Table 5-3 (VIH min 0,75·VDD, VIH max VDD+0,3 V, IOH 40 mA), Table 5-4 (TX 240 mA Typ, 50 % darbo ciklas; Max nenurodytas), Table 5-2 (šaltinis ≥ 0,5 A), 1.3 Features (34 GPIO, 2 I2C, 3 UART, 4 SPI, 18 ADC kanalų)",
     notes:
       "TODO(datasheet): DevKit V1 plokštė išveda ne visus 34 GPIO (30 kontaktų versija ~25 naudotini) ir 3V3 reguliatoriaus (AMS1117) srovės riba priklauso nuo gamintojo.",
     interfaces: [],

@@ -6,7 +6,7 @@ import type { CompatibilityRule, KitItemSnapshot, KitSnapshot, RuleResult } from
  * R3. Loginiai lygiai.
  *
  * a) Komponentas išveda aukštesnį lygį nei MCU GPIO toleruoja (pvz., HC-SR04
- *    ECHO 5 V į ESP32 3,3 V GPIO, kurio absoliutus maksimumas 3,6 V) → klaida.
+ *    ECHO 5 V į ESP32 3,3 V GPIO, kurio VIH max = VDD + 0,3 V = 3,6 V) → klaida.
  * b) MCU išveda aukštesnį lygį nei komponento įėjimai toleruoja (pvz., Uno 5 V
  *    SDA/SCL į BME280, kurio VDDIO max 3,6 V) → klaida.
  * c) MCU išveda žemesnį lygį nei komponento VIH min (pvz., ESP32 3,3 V į

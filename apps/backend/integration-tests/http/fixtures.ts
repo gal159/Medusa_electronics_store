@@ -27,6 +27,9 @@ export const FIXTURE_HANDLES = [
   "lygiu-keitiklis-bss138-4ch",
 ] as const
 
+/** Katalogo prekė, kuriai specifikacija sąmoningai nesukuriama (FR-14). */
+export const UNSPECIFIED_HANDLE = "preke-be-specifikacijos"
+
 export type Fixtures = {
   publishableKey: string
   regionId: string
@@ -61,7 +64,7 @@ export async function createFixtures(container: MedusaContainer): Promise<Fixtur
 
   const { result: products } = await createProductsWorkflow(container).run({
     input: {
-      products: FIXTURE_HANDLES.map((handle) => ({
+      products: [...FIXTURE_HANDLES, UNSPECIFIED_HANDLE].map((handle) => ({
         title: handle,
         handle,
         status: ProductStatus.PUBLISHED,
@@ -85,6 +88,9 @@ export async function createFixtures(container: MedusaContainer): Promise<Fixtur
   for (const product of products) {
     variantByHandle[product.handle] = product.variants[0].id
     productByHandle[product.handle] = product.id
+    if (product.handle === UNSPECIFIED_HANDLE) {
+      continue
+    }
     await createComponentSpecWorkflow(container).run({
       input: { product_id: product.id, ...toComponentSpecInput(COMPONENT_SPECS[product.handle]) },
     })

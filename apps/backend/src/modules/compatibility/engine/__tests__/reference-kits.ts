@@ -32,7 +32,7 @@ export const REFERENCE_KITS: ReferenceKit[] = [
     name: "Atstumo matuoklis: ESP32 + HC-SR04",
     items: [["esp32-devkit-v1", 1], ["hc-sr04", 1]],
     expected: [{ ruleId: "R3", severity: "error" }],
-    rationale: "HC-SR04 ECHO 5 V TTL, ESP32 įėjimų abs. max 3,6 V (Table 5-1).",
+    rationale: "HC-SR04 ECHO 5 V TTL, ESP32 GPIO VIH max = VDD + 0,3 V = 3,6 V (Table 5-3).",
   },
   {
     id: "E3",

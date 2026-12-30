@@ -63,10 +63,35 @@ describe("evaluateKit", () => {
       ],
     }
 
-    // Uno vienas negauna jokių R1–R8 pastabų, todėl lieka tik R99 rezultatas
+    // Uno vienas negauna jokių R1–R10 pastabų, todėl lieka tik R99 rezultatas
     const report = evaluateKit(kit(item("arduino-uno-r3")), [...ALL_RULES, alwaysInfo])
     expect(report.summary.infos).toBe(1)
     expect(report.isOrderable).toBe(true)
+  })
+
+  it("NFR-5: naujos taisyklės rezultatas toje pačioje ataskaitoje kartu su esamų taisyklių rezultatais", () => {
+    const alwaysInfo: CompatibilityRule = {
+      id: "R99",
+      name: "Testinė",
+      description: "Visada grąžina info",
+      evaluate: () => [
+        { ruleId: "R99", severity: "info", message: "ok", explanation: "testas", involvedItemIds: [] },
+      ],
+    }
+    // ESP32 + HC-SR04: esama R3 klaida (5 V ECHO į 3,3 V GPIO)
+    const kitWithError = kit(item("esp32-devkit-v1"), item("hc-sr04"))
+
+    const before = evaluateKit(kitWithError)
+    const after = evaluateKit(kitWithError, [...ALL_RULES, alwaysInfo])
+
+    expect(after.evaluatedRuleIds).toEqual([...before.evaluatedRuleIds, "R99"])
+    expect(after.results.map((result) => result.ruleId)).toEqual(expect.arrayContaining(["R3", "R99"]))
+    // Esamų taisyklių rezultatai nepakito, R99 tik prisidėjo; rikiavimas pagal svarbą išlieka
+    expect(after.results.filter((result) => result.ruleId !== "R99")).toEqual(before.results)
+    expect(after.results[0]).toMatchObject({ ruleId: "R3", severity: "error" })
+    expect(after.summary.errors).toBe(before.summary.errors)
+    expect(after.summary.infos).toBe(before.summary.infos + 1)
+    expect(after.isOrderable).toBe(false)
   })
 })
 
