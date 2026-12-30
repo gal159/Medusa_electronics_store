@@ -50,7 +50,7 @@ Redis neprivalomas: dev aplinkoje Medusa naudoja atminties pakaitalą.
    npx medusa user -e admin@example.com -p <slaptažodis>
    ```
 
-6. **Komponentų katalogas** (28 realūs komponentai; skriptas idempotentiškas, kartoti saugu):
+6. **Komponentų katalogas** (39 realūs komponentai; skriptas idempotentiškas, kartoti saugu):
    ```bash
    npx medusa exec ./src/scripts/seed-components.ts
    ```
@@ -97,11 +97,11 @@ Kiti naudingi skriptai (šaknyje): `npm run lint`, `npm run build`.
 
 | Komanda | Kas | Reikia |
 |---|---|---|
-| `npm test` | 79 vienetų testai: taisyklės R1–R8, variklis, 13 etaloninių rinkinių, validatoriai | nieko |
-| `npm run test:integration:http` | 12 HTTP testų su tikra Medusa ir atskira testine DB | PostgreSQL ir `.env.test` (nukopijuoti `.env.test.template`, įrašyti DB slaptažodį) |
+| `npm test` | 211 vienetų testų: taisyklės R1–R10, variklis, 13 etaloninių rinkinių, rinkinio vedlys, validatoriai | nieko |
+| `npm run test:integration:http` | 28 HTTP testai su tikra Medusa ir atskira testine DB | PostgreSQL ir `.env.test` (nukopijuoti `.env.test.template`, įrašyti DB slaptažodį) |
 | `npx medusa exec ./src/scripts/measure-validation.ts` | NFR-1: patikros trukmė 20 komponentų rinkiniui | užpildyta DB |
 
-E2E (`apps/storefront`): `npm run test:e2e` – 4 konfigūratoriaus scenarijai per Chromium. Pirmą kartą: `npx playwright install chromium`. Jei backend ir storefront neveikia, Playwright juos paleidžia pats; reikia užpildytos DB. Ataskaita: `npx playwright show-report`.
+E2E (`apps/storefront`): `npm run test:e2e` – 13 scenarijų (katalogas, konfigūratorius, produkto specifikacija, vedlys) per Chromium. Pirmą kartą: `npx playwright install chromium`. Jei backend ir storefront neveikia, Playwright juos paleidžia pats; reikia užpildytos DB. Ataskaita: `npx playwright show-report`.
 
 ## Admin API: techninės specifikacijos
 
