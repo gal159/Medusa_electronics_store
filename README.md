@@ -50,7 +50,7 @@ Redis neprivalomas: dev aplinkoje Medusa naudoja atminties pakaitalą.
    npx medusa user -e admin@example.com -p <slaptažodis>
    ```
 
-6. **Komponentų katalogas** (39 realūs komponentai; skriptas idempotentiškas, kartoti saugu):
+6. **Komponentų katalogas** (39 realūs komponentai su nuotraukomis iš `apps/backend/seed-assets/products/`; skriptas idempotentiškas, kartoti saugu, admin'e pakeistos nuotraukos neperrašomos):
    ```bash
    npx medusa exec ./src/scripts/seed-components.ts
    ```
@@ -143,6 +143,7 @@ cd apps/backend && npx medusa exec ./src/scripts/demo-blocked-checkout.ts
 apps/
   backend/                  # Medusa
     medusa-config.ts
+    seed-assets/products/   # prekių nuotraukos (<handle>.jpg, <handle>-2.jpg…), įkeliamos seed metu
     src/
       lib/                  # component-categories.ts, component-spec-data.ts (datasheet vertės), region-store-policies.ts
       migration-scripts/    # initial-data-seed.ts (parduotuvės pradiniai duomenys)

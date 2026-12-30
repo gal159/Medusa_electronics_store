@@ -9,6 +9,8 @@
  * Kelių variantų prekėms (`variantOption`) variantai sinchronizuojami pagal
  * SKU: nebeaprašyti pašalinami, nauji sukuriami, esami (ir jų admin'e
  * pakeistos kainos) paliekami; parinkties reikšmės ir tvarka atnaujinamos.
+ * Nuotraukos iš `seed-assets/products/` įkeliamos tik prekėms be pagrindinės
+ * nuotraukos, todėl admin'e pakeistos nuotraukos neperrašomos.
  *
  * Čia saugomi tik komerciniai duomenys (pavadinimas, aprašymas, kaina).
  * Techniniai parametrai (įtampos, srovės, I2C adresai, loginiai lygiai)
@@ -23,6 +25,8 @@ import {
   createProductVariantsWorkflow,
   deleteProductVariantsWorkflow,
   updateProductOptionsWorkflow,
+  updateProductsWorkflow,
+  uploadFilesWorkflow,
 } from "@medusajs/medusa/core-flows"
 import {
   ContainerRegistrationKeys,
@@ -31,6 +35,8 @@ import {
   ProductStatus,
 } from "@medusajs/framework/utils"
 import type { ExecArgs, MedusaContainer } from "@medusajs/framework/types"
+import { readdir, readFile } from "node:fs/promises"
+import path from "node:path"
 import { COMPONENT_CATEGORIES } from "../lib/component-categories"
 import { PSU_VARIANTS, type PsuVariant } from "../lib/psu-variants"
 
@@ -40,6 +46,17 @@ const BATCH_SIZE = 10
 const INGEST_CHUNK_SIZE = 25
 /** Pradinis likutis sandėlyje kiekvienam variantui. */
 const INITIAL_STOCK = 50
+/**
+ * Prekių nuotraukos: `<handle>.<plėtinys>` – pagrindinė, `<handle>-2.<plėtinys>`,
+ * `<handle>-3…` – galerija. `medusa exec` paleidžiamas iš `apps/backend`.
+ */
+const PRODUCT_IMAGES_DIR = path.join(process.cwd(), "seed-assets", "products")
+const IMAGE_MIME_TYPES: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+}
 
 type ComponentSeed = {
   /** Kategorijos handle iš COMPONENT_CATEGORIES. */
@@ -643,6 +660,86 @@ async function syncVariantOption(
   return { removed: obsolete.length, created: missing.length }
 }
 
+/**
+ * Suranda kiekvienos prekės nuotraukų failus (pagrindinė pirma, tada -2, -3…).
+ * Lyginama su žinomais handle, todėl handle su skaičiumi gale (pvz.,
+ * `ssd1306-oled-0-96`) nepainiojamas su galerijos numeriu.
+ */
+async function findProductImages(handles: string[]): Promise<Map<string, string[]>> {
+  let files: string[]
+  try {
+    files = await readdir(PRODUCT_IMAGES_DIR)
+  } catch {
+    return new Map()
+  }
+
+  const found = new Map<string, Array<{ file: string; order: number }>>()
+  for (const file of files) {
+    const extension = path.extname(file).toLowerCase()
+    if (!IMAGE_MIME_TYPES[extension]) {
+      continue
+    }
+    const base = file.slice(0, -extension.length)
+    for (const handle of handles) {
+      const order = base === handle ? 1 : Number(base.match(new RegExp(`^${handle}-(\\d+)$`))?.[1])
+      if (order) {
+        found.set(handle, [...(found.get(handle) ?? []), { file, order }])
+        break
+      }
+    }
+  }
+
+  return new Map(
+    [...found].map(([handle, images]) => [
+      handle,
+      images.sort((a, b) => a.order - b.order).map((image) => path.join(PRODUCT_IMAGES_DIR, image.file)),
+    ])
+  )
+}
+
+/** Įkelia nuotraukas per failų modulį ir priskiria jas prekėms be pagrindinės nuotraukos. */
+async function attachProductImages(container: MedusaContainer): Promise<number> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: products } = await query.graph({
+    entity: "product",
+    fields: ["id", "handle", "thumbnail"],
+  })
+  const imagesByHandle = await findProductImages(products.map((product) => product.handle))
+  const withoutImages = products.filter(
+    (product) => !product.thumbnail && imagesByHandle.has(product.handle)
+  )
+
+  for (const product of withoutImages) {
+    const files = imagesByHandle.get(product.handle)!
+    const { result: uploaded } = await uploadFilesWorkflow(container).run({
+      input: {
+        files: await Promise.all(
+          files.map(async (file) => ({
+            filename: path.basename(file),
+            mimeType: IMAGE_MIME_TYPES[path.extname(file).toLowerCase()],
+            content: (await readFile(file)).toString("base64"),
+            access: "public" as const,
+          }))
+        ),
+      },
+    })
+
+    await updateProductsWorkflow(container).run({
+      input: {
+        products: [
+          {
+            id: product.id,
+            thumbnail: uploaded[0].url,
+            images: uploaded.map((file) => ({ url: file.url })),
+          },
+        ],
+      },
+    })
+  }
+
+  return withoutImages.length
+}
+
 export default async function seedComponents({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -784,6 +881,13 @@ export default async function seedComponents({ container }: ExecArgs) {
     logger.info(
       `Sukurti inventoriaus lygiai ${itemsWithoutLevel.length} elementams (${INITIAL_STOCK} vnt.).`
     )
+  }
+
+  // ---- Nuotraukos -----------------------------------------------------------------
+
+  const withImages = await attachProductImages(container)
+  if (withImages) {
+    logger.info(`Nuotraukos priskirtos ${withImages} prekėms iš seed-assets/products.`)
   }
 
   // ---- Search indeksas -----------------------------------------------------------
