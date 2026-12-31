@@ -24,10 +24,11 @@ export default function OptionCard({ title, description, selected, onSelect, art
       onClick={onSelect}
       data-testid={testId}
       className={[
-        "flex h-full flex-col gap-2 rounded-lg border p-4 text-left transition-colors",
+        "flex h-full flex-col gap-2 rounded-xl border bg-white p-4 text-left transition-colors",
+        "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#08742d]",
         selected
-          ? "border-ui-fg-interactive bg-ui-bg-highlight"
-          : "border-ui-border-base hover:border-ui-border-strong hover:bg-ui-bg-subtle",
+          ? "border-[#07852d] bg-[#f1faf3] shadow-[0_0_0_1px_#07852d]"
+          : "border-[#d7dad8] hover:border-[#07852d]",
         muted ? "border-dashed" : "",
       ].join(" ")}
     >

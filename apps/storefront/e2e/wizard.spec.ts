@@ -64,18 +64,85 @@ test.describe("Rinkinio vedlys", () => {
     await page.getByTestId("home-project-led-lighting").click()
     await page.waitForURL("**/lt/configurator/vedlys?projektas=led-lighting")
 
-    // Projekto klausimas praleistas: iškart klausiama apie šviesą
-    await expect(page.getByTestId("wizard-progress")).toHaveText("Klausimas 2 iš 5")
+    // Projekto klausimas praleistas: iškart klausiama apie šviesą, etapas – „Klausimai“
+    await expect(page.getByTestId("wizard-progress")).toHaveText("Klausimas 1 iš 4")
+    await expect(page.getByTestId("wizard-stage-questions")).toHaveAttribute("aria-current", "step")
     await expect(page.getByTestId("wizard-light-effects")).toBeVisible()
 
-    // „Atgal“ grąžina į projektų sąrašą
+    // „Atgal“ grąžina į projektų sąrašą, etapas perskaičiuojamas
     await page.getByTestId("wizard-back").click()
     await expect(page.getByTestId("wizard-project-led-lighting")).toBeVisible()
+    await expect(page.getByTestId("wizard-stage-project")).toHaveAttribute("aria-current", "step")
   })
 
   test("D: nežinomas projektas nuorodoje → vedlys nuo projekto pasirinkimo", async ({ page }) => {
     await page.goto("/lt/configurator/vedlys?projektas=nera-tokio")
     await expect(page.getByTestId("wizard-project-weather-station")).toBeVisible()
     await expect(page.getByTestId("wizard-progress")).toHaveCount(0)
+  })
+
+  test("E: devynios projektų kortelės, etapų juosta ir klaviatūra", async ({ page }) => {
+    await page.goto("/lt/configurator/vedlys")
+    await expect(page.locator("h1")).toHaveCount(1)
+    await expect(page.getByTestId("wizard-stage-project")).toHaveAttribute("aria-current", "step")
+    await expect(page.getByTestId("wizard-configurator-link")).toHaveAttribute("href", "/lt/configurator")
+
+    const cards = page.locator('[data-testid^="wizard-project-"]')
+    await expect(cards).toHaveCount(9)
+    // Iš anksto niekas nepasirinkta
+    await expect(page.locator('[data-testid^="wizard-project-"][data-current="true"]')).toHaveCount(0)
+    // Kiekviena kortelė su savo iliustracija (dekoratyvi: alt="")
+    const sources = await cards.locator("img").evaluateAll((images) =>
+      images.map((image) => (image as HTMLImageElement).getAttribute("src"))
+    )
+    expect(new Set(sources).size).toBe(9)
+
+    // Enter ant kortelės pasirenka projektą, fokusas pereina į naują žingsnį
+    await page.getByTestId("wizard-project-distance-meter").focus()
+    await page.keyboard.press("Enter")
+    await expect(page.getByTestId("wizard-stage-questions")).toHaveAttribute("aria-current", "step")
+    await expect(page.locator("section[data-step]")).toBeFocused()
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Kur norite matyti rezultatą?")
+
+    // Grįžus atgal ankstesnis pasirinkimas pažymėtas; tarpas pasirenka kitą projektą
+    await page.getByTestId("wizard-back").click()
+    await expect(page.getByTestId("wizard-project-distance-meter")).toHaveAttribute("data-current", "true")
+    await page.getByTestId("wizard-project-custom").focus()
+    await page.keyboard.press("Space")
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Ką įrenginys turi daryti?")
+    // „Kitas projektas“ be pasirinktų veiksmų toliau neleidžia
+    await expect(page.getByTestId("wizard-next")).toBeDisabled()
+  })
+
+  test("F: laukimas ir ryšio klaida nerodomi kaip sėkmė; pakartojus – rezultatas", async ({ page }) => {
+    await page.goto("/lt/configurator/vedlys?projektas=weather-station")
+    // Rekomendacijos serverio veiksmas (POST su `next-action` ir atsakymais): pirmas sulaikomas ir nutraukiamas
+    let attempts = 0
+    await page.route("**/lt/configurator/vedlys**", async (route) => {
+      const request = route.request()
+      if (request.method() !== "POST" || !request.headers()["next-action"] || !request.postData()?.includes("projectId")) {
+        return route.continue()
+      }
+      attempts++
+      if (attempts === 1) {
+        await new Promise((resolve) => setTimeout(resolve, 1_000))
+        return route.abort("internetdisconnected")
+      }
+      return route.continue()
+    })
+
+    await page.getByTestId("wizard-unknown").click()
+    await page.getByTestId("wizard-next").click()
+    await expect(page.getByTestId("wizard-stage-result")).toHaveAttribute("aria-current", "step")
+    await expect(page.getByTestId("wizard-loading")).toBeVisible()
+    await expect(page.getByTestId("wizard-error")).toContainText("Nepavyko susisiekti su serveriu")
+    await expect(page.getByTestId("wizard-result")).toHaveCount(0)
+    await expect(page.getByTestId("wizard-add-to-cart")).toHaveCount(0)
+
+    // Atgal ir vėl pirmyn – nauja užklausa, rodomas tik jos rezultatas
+    await page.getByTestId("wizard-back").click()
+    await page.getByTestId("wizard-next").click()
+    await expect(page.getByTestId("wizard-result")).toHaveAttribute("data-status", "complete")
+    await expect(page.getByTestId("wizard-error")).toHaveCount(0)
   })
 })

@@ -59,8 +59,19 @@ export function stepsFor(project: ProjectIdea | null, answers: WizardAnswers | n
   return steps
 }
 
+/** Eigos juostos etapas: projektas, visi tarpiniai klausimai, rezultatas. */
+export type WizardStage = "project" | "questions" | "result"
+
+/** Etapas išvedamas iš esamo ekrano, todėl grįžus atgal persiskaičiuoja pats. */
+export function stageFor(step: StepId): WizardStage {
+  if (step === "project" || step === "result") {
+    return step
+  }
+  return "questions"
+}
+
 export const STEP_TITLES: Record<Exclude<StepId, "result">, string> = {
-  project: "Ką norite pasidaryti?",
+  project: "Ką norite sukurti?",
   needs: "Ką įrenginys turi daryti?",
   output: "Kur norite matyti rezultatą?",
   led_light: "Kokios šviesos norite?",

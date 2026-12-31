@@ -1,0 +1,326 @@
+/*
+ * Rinkinio vedlio išvaizda pagal studento maketą (landing page/vedlys-claude).
+ * CSS modulis taisykles riboja vedlio sritimi. Dydžiai skaičiuojami vedlio
+ * konteinerio pločio vienetais (cqw), o stulpelių skaičius keičiamas
+ * konteinerio užklausomis: 3 plačiame ekrane, 2 planšetėje, 1 telefone.
+ */
+
+.wizard {
+  --wz-accent: #07852d;
+  --wz-accent-dark: #08742d;
+  --wz-line: #d7dad8;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(24px, 3vw, 48px) 24px;
+  color: #101110;
+  container-type: inline-size;
+}
+
+.wizard :focus-visible {
+  outline: 3px solid var(--wz-accent-dark);
+  outline-offset: 3px;
+}
+
+/* ---- Antraštė --------------------------------------------------------- */
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(32px, 4cqw, 56px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.lead {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #373c39;
+  font-size: clamp(16px, 1.52cqw, 22px);
+  line-height: 1.45;
+}
+
+.selfLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 2px solid var(--wz-accent);
+  font-size: clamp(15px, 1.38cqw, 20px);
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.selfLink svg {
+  width: 1em;
+  height: 1em;
+  color: var(--wz-accent);
+}
+
+.selfLink:hover {
+  color: var(--wz-accent);
+}
+
+/* ---- Etapų juosta ----------------------------------------------------- */
+
+.stages {
+  display: flex;
+  gap: 16px;
+  width: 86%;
+  margin: clamp(24px, 3.3cqw, 48px) auto;
+  padding: 0;
+  list-style: none;
+}
+
+.stages li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #545954;
+  font-size: clamp(16px, 1.55cqw, 22px);
+  font-weight: 500;
+}
+
+.stages li:not(:last-child) {
+  flex: 1;
+}
+
+.stages li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #a6aaa6;
+}
+
+.stages li[data-done="true"]::after {
+  background: var(--wz-accent);
+}
+
+.stages li[aria-current="step"] {
+  color: #111;
+  font-weight: 750;
+}
+
+.stageMarker {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  border: 2px solid #aeb3af;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.stages li[aria-current="step"] .stageMarker,
+.stages li[data-done="true"] .stageMarker {
+  border-color: var(--wz-accent);
+  background: var(--wz-accent);
+  color: #fff;
+}
+
+/* ---- Žingsnio sritis ---------------------------------------------------- */
+
+/* Fokusuojant žingsnį jis neturi pasislėpti po lipnia 72 px antrašte. */
+.step {
+  scroll-margin-top: 96px;
+}
+
+.step:focus {
+  outline: none;
+}
+
+.stepHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: clamp(18px, 2cqw, 30px);
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: clamp(26px, 3.2cqw, 44px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.questionCount {
+  color: #545954;
+  font-size: 15px;
+}
+
+/* Klausimų ir rezultato turinys siauresnis, kad eilutės liktų įskaitomos. */
+.questions,
+.step:not([data-step="project"]) .stepHead {
+  max-width: 960px;
+}
+
+/* ---- Projektų kortelės ------------------------------------------------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.15cqw, 18px);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 170px;
+  padding: 8px 8px 8px clamp(14px, 1.6cqw, 24px);
+  border: 1px solid var(--wz-line);
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.card:is(:hover, :focus-visible),
+.card[data-current="true"] {
+  border-color: var(--wz-accent);
+  box-shadow: 0 0 0 1px var(--wz-accent);
+}
+
+.cardCopy {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 10px;
+  padding-block: 12px;
+  color: #343734;
+  font-size: clamp(15px, 1.28cqw, 19px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cardTitle {
+  color: #101110;
+  font-size: clamp(19px, 1.7cqw, 25px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.cardCurrent {
+  color: var(--wz-accent-dark);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cardArrow {
+  width: 28px;
+  height: 28px;
+  margin-top: auto;
+  color: #101110;
+}
+
+.card:is(:hover, :focus-visible) .cardArrow {
+  color: var(--wz-accent);
+}
+
+.cardImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.12;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* ---- Planšetė ---------------------------------------------------------- */
+
+@container (max-width: 1080px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stages {
+    width: 100%;
+  }
+}
+
+/* ---- Siauras ekranas: antraštė ir etapai -------------------------------- */
+
+@container (max-width: 710px) {
+  .head {
+    grid-template-columns: 1fr;
+  }
+
+  .selfLinkWrap {
+    grid-row: 3;
+    justify-self: start;
+  }
+
+  .stages {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+
+  .stages li {
+    position: relative;
+    flex-direction: column;
+    gap: 7px;
+    font-size: clamp(12px, 3.35cqw, 15px);
+    text-align: center;
+  }
+
+  .stages li:not(:last-child)::after {
+    position: absolute;
+    top: 1.05em;
+    left: calc(50% + 1.5em);
+    width: calc(100% - 3em);
+  }
+
+  .stageMarker {
+    width: 2.2em;
+    height: 2.2em;
+  }
+
+}
+
+/*
+ * Kortelės į vieną stulpelį pereina tik siauresniame konteineryje: 768 px
+ * planšetėje (atėmus slinkties juostą ir kraštus lieka ~705 px) lieka du.
+ */
+@container (max-width: 620px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    grid-template-columns: minmax(0, 1fr) 38%;
+    min-height: 142px;
+  }
+
+  .cardImage {
+    max-height: 146px;
+  }
+
+  .cardCopy {
+    gap: 7px;
+    padding-block: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

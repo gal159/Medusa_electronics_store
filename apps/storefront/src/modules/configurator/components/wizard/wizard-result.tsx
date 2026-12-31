@@ -49,7 +49,7 @@ export default function WizardResult({
   return (
     <div className="flex flex-col gap-6" data-testid="wizard-result" data-status={status}>
       <header className="flex flex-col gap-1">
-        <h2 className="text-xl-semi text-ui-fg-base">
+        <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-ui-fg-base small:text-[34px]">
           {status === "complete" && "Jūsų rinkinys paruoštas"}
           {status === "partial" && "Rinkinys be vienos dalies"}
           {status === "none" && "Tokio rinkinio sudaryti nepavyko"}
