@@ -9,8 +9,11 @@ import { notifyCartUpdated } from "@lib/util/cart-events"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 import LedDensityArt from "../components/wizard/led-density-art"
+import { needVisualFor } from "../components/wizard/need-illustrations"
+import NeedOptionsGrid from "../components/wizard/need-options-grid"
 import OptionCard from "../components/wizard/option-card"
 import ProjectCard from "../components/wizard/project-card"
+import ProjectSummary from "../components/wizard/project-summary"
 import {
   CONTROL_OPTIONS,
   DENSITY_OPTIONS,
@@ -21,6 +24,7 @@ import {
   STEP_TITLES,
   stageFor,
   stepsFor,
+  summaryAnswersFor,
   type StepId,
 } from "../components/wizard/steps"
 import WizardStages from "../components/wizard/wizard-stages"
@@ -124,6 +128,22 @@ export default function WizardTemplate({ wizard, products, countryCode, initialP
 
   const back = () => setStepIndex((index) => Math.max(0, index - 1))
 
+  // ---- „Kitas projektas“: funkcijų pasirinkimai ir suvestinė „Mano projektas“ ----
+
+  const setNeeds = (customNeeds: NeedId[]) => {
+    if (!answers) {
+      return
+    }
+    setAnswers({ ...answers, customNeeds })
+    // Nelikus nė vienos funkcijos tolesni klausimai neturi prasmės – grįžtame prie funkcijų
+    const needsIndex = steps.indexOf("needs")
+    if (customNeeds.length === 0 && needsIndex >= 0 && stepIndex > needsIndex) {
+      setStepIndex(needsIndex)
+    }
+  }
+
+  const toggleNeed = (id: NeedId) => setNeeds(toggle<NeedId>(answers?.customNeeds ?? [], id))
+
   const restart = () => {
     setAnswers(null)
     setStepIndex(0)
@@ -161,6 +181,18 @@ export default function WizardTemplate({ wizard, products, countryCode, initialP
   const led = answers?.led ?? {}
   const byCode = Boolean(project?.led?.byCode)
   const stage = stageFor(step)
+  const showSummary = project?.id === "custom" && stage === "questions" && answers !== null
+  const selectedNeeds = answers?.customNeeds ?? []
+  // Suvestinės eilės tvarka sutampa su kortelių tvarka, ne su paspaudimų
+  const summaryNeeds = wizard.need_options
+    .filter((option) => selectedNeeds.includes(option.id))
+    .map((option) => ({ id: option.id, label: needVisualFor(option.id)?.short ?? option.label }))
+  const summaryNext =
+    step === "needs"
+      ? { onNext: () => answers && answer(answers), nextDisabled: selectedNeeds.length === 0 }
+      : step === "owned"
+        ? { onNext: () => answers && answer(answers), nextDisabled: false }
+        : {}
   // Tarpiniai klausimai be projekto pasirinkimo ir rezultato
   const questionCount = steps.length - 2
 
@@ -205,277 +237,272 @@ export default function WizardTemplate({ wizard, products, countryCode, initialP
         aria-label={step === "result" ? "Jūsų rinkinys" : undefined}
         data-step={step}
       >
-        {step !== "result" && (
-          <div className={styles.stepHead}>
-            <h2 id="wizard-step-title" className={styles.stepTitle}>
-              {STEP_TITLES[step]}
-            </h2>
-            {stage === "questions" && (
-              <span className={styles.questionCount} data-testid="wizard-progress">
-                Klausimas {stepIndex} iš {questionCount}
-              </span>
+        <div className={showSummary ? styles.branch : undefined}>
+          <div className="min-w-0">
+            {step !== "result" && (
+              <div className={styles.stepHead}>
+                <h2 id="wizard-step-title" className={styles.stepTitle}>
+                  {STEP_TITLES[step]}
+                </h2>
+                {stage === "questions" && (
+                  <span className={styles.questionCount} data-testid="wizard-progress">
+                    Klausimas {stepIndex} iš {questionCount}
+                  </span>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        {step === "project" && (
-          <div className={styles.grid}>
-            {wizard.projects.map((idea, index) => (
-              <ProjectCard
-                key={idea.id}
-                idea={idea}
-                current={answers?.projectId === idea.id}
-                eager={index < 3}
-                onPick={() => chooseProject(idea)}
-              />
-            ))}
-          </div>
-        )}
-
-        <div className={`${styles.questions} flex flex-col gap-6`}>
-          {step === "needs" && answers && (
-            <div className="flex flex-col gap-4">
-              <p className="text-small-regular text-ui-fg-subtle">Galite pasirinkti kelis.</p>
-              <div className="grid grid-cols-1 gap-3 small:grid-cols-2">
-                {wizard.need_options.map((option) => {
-                  const selected = answers.customNeeds?.includes(option.id) ?? false
-                  return (
-                    <OptionCard
-                      key={option.id}
-                      multi
-                      title={option.label}
-                      description={option.warning}
-                      selected={selected}
-                      onSelect={() =>
-                        setAnswers({
-                          ...answers,
-                          customNeeds: toggle<NeedId>(answers.customNeeds ?? [], option.id),
-                        })
-                      }
-                      testId={`wizard-need-${option.id}`}
-                    />
-                  )
-                })}
-              </div>
-              <NextButton disabled={!answers.customNeeds?.length} onClick={() => answer(answers)} />
-            </div>
-          )}
-
-          {step === "output" && answers && (
-            <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
-              {OUTPUT_OPTIONS.map((option) => (
-                <OptionCard
-                  key={option.value}
-                  title={option.title}
-                  description={option.description}
-                  selected={answers.output === option.value}
-                  onSelect={() => answer({ ...answers, output: option.value })}
-                  testId={`wizard-output-${option.value}`}
-                />
-              ))}
-              {unknownCard(() => answer({ ...answers, output: "unknown" }), answers.output === "unknown")}
-            </div>
-          )}
-
-          {step === "led_light" && answers && (
-            <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
-              {LIGHT_OPTIONS.map((option) => (
-                <OptionCard
-                  key={option.value}
-                  title={option.title}
-                  description={option.description}
-                  selected={led.light === option.value}
-                  onSelect={() =>
-                    answer({
-                      ...answers,
-                      // Vienos spalvos šviesai tinka tik COB juosta su reguliatoriumi
-                      led:
-                        option.value === "single_color"
-                          ? { ...led, light: option.value, density: "cob", control: "dimmer" }
-                          : {
-                              ...led,
-                              light: option.value,
-                              density: led.density === "cob" ? undefined : led.density,
-                              control: led.control === "dimmer" ? undefined : led.control,
-                            },
-                    })
-                  }
-                  testId={`wizard-light-${option.value}`}
-                />
-              ))}
-              {unknownCard(() => answer({ ...answers, led: { ...led, light: "unknown" } }), led.light === "unknown")}
-            </div>
-          )}
-
-          {step === "led_density" && answers && (
-            <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
-              {DENSITY_OPTIONS.map((option) => {
-                const single = led.light === "single_color"
-                const fits = option.addressable ? !single : !byCode && single
-                const hint = option.addressable
-                  ? "Tik spalvotai šviesai."
-                  : byCode
-                    ? "Šviesai su jutikliu reikia spalvotos juostos."
-                    : "Tik vienos spalvos šviesai."
-                return (
-                  <OptionCard
-                    key={option.value}
-                    title={option.title}
-                    description={fits ? option.description : `${option.description} ${hint}`}
-                    selected={led.density === option.value}
-                    onSelect={() => fits && answer({ ...answers, led: { ...led, density: option.value } })}
-                    art={
-                      <span className={fits ? "" : "opacity-40"}>
-                        <LedDensityArt density={option.value} />
-                      </span>
-                    }
-                    muted={!fits}
-                    testId={`wizard-density-${option.value}`}
-                  />
-                )
-              })}
-              {unknownCard(() => answer({ ...answers, led: { ...led, density: "unknown" } }), led.density === "unknown")}
-            </div>
-          )}
-
-          {step === "led_length" && answers && (
-            <div className="flex flex-col gap-4">
-              <p className="text-small-regular text-ui-fg-subtle">
-                Išmatuokite vietą, kur klijuosite juostą. Juosta parduodama metrais.
-              </p>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  aria-label="Trumpiau"
-                  onClick={() => setLengthDraft((value) => Math.max(LED_LENGTH_MIN_M, value - 1))}
-                  className="h-10 w-10 rounded-md border border-ui-border-base text-large-semi"
-                >
-                  −
-                </button>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={LED_LENGTH_MIN_M}
-                    max={LED_LENGTH_MAX_M}
-                    value={lengthDraft}
-                    onChange={(event) => setLengthDraft(clampLength(Number(event.target.value)))}
-                    className="w-20 rounded-md border border-ui-border-base px-3 py-2 text-center text-large-semi"
-                    data-testid="wizard-length"
-                  />
-                  <span className="text-base-regular">m</span>
-                </label>
-                <button
-                  type="button"
-                  aria-label="Ilgiau"
-                  onClick={() => setLengthDraft((value) => Math.min(LED_LENGTH_MAX_M, value + 1))}
-                  className="h-10 w-10 rounded-md border border-ui-border-base text-large-semi"
-                >
-                  +
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <NextButton onClick={() => answer({ ...answers, led: { ...led, lengthM: lengthDraft } })} />
-                <button
-                  type="button"
-                  onClick={() => answer({ ...answers, led: { ...led, lengthM: null } })}
-                  className="rounded-md border border-dashed border-ui-border-base px-5 py-3 text-base-regular text-ui-fg-subtle"
-                  data-testid="wizard-unknown"
-                >
-                  Nežinau
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step === "led_control" && answers && (
-            <div className="grid grid-cols-1 gap-3 small:grid-cols-3" role="radiogroup">
-              {CONTROL_OPTIONS.map((option) => (
-                <OptionCard
-                  key={option.value}
-                  title={option.title}
-                  description={option.description}
-                  selected={led.control === option.value}
-                  onSelect={() => answer({ ...answers, led: { ...led, control: option.value } })}
-                  testId={`wizard-control-${option.value}`}
-                />
-              ))}
-              {unknownCard(() => answer({ ...answers, led: { ...led, control: "unknown" } }), led.control === "unknown")}
-            </div>
-          )}
-
-          {step === "placement" && answers && (
-            <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
-              {PLACEMENT_OPTIONS.map((option) => (
-                <OptionCard
-                  key={option.value}
-                  title={option.title}
-                  description={option.description}
-                  selected={answers.placement === option.value}
-                  onSelect={() => answer({ ...answers, placement: option.value })}
-                  testId={`wizard-placement-${option.value}`}
-                />
-              ))}
-              {unknownCard(() => answer({ ...answers, placement: "unknown" }), answers.placement === "unknown")}
-            </div>
-          )}
-
-          {step === "owned" && answers && (
-            <div className="flex flex-col gap-4">
-              <p className="text-small-regular text-ui-fg-subtle">
-                Pažymėkite, ką jau turite, kad nepirktumėte dar kartą. Jei nieko neturite, tiesiog spauskite „Toliau“.
-              </p>
-              <div className="grid grid-cols-1 gap-3 small:grid-cols-3">
-                {OWNED_OPTIONS.map((option) => (
-                  <OptionCard
-                    key={option.value}
-                    multi
-                    title={option.title}
-                    description={option.description}
-                    selected={answers.owned?.includes(option.value) ?? false}
-                    onSelect={() => setAnswers({ ...answers, owned: toggle<OwnedItem>(answers.owned ?? [], option.value) })}
-                    testId={`wizard-owned-${option.value}`}
+            {step === "project" && (
+              <div className={styles.grid}>
+                {wizard.projects.map((idea, index) => (
+                  <ProjectCard
+                    key={idea.id}
+                    idea={idea}
+                    current={answers?.projectId === idea.id}
+                    eager={index < 3}
+                    onPick={() => chooseProject(idea)}
                   />
                 ))}
               </div>
-              <NextButton onClick={() => answer(answers)} />
+            )}
+
+            <div className={`${styles.questions} flex flex-col gap-6`}>
+              {step === "needs" && answers && (
+                <div>
+                  <p className={styles.stepLead}>Pasirinkite vieną ar kelias funkcijas.</p>
+                  <NeedOptionsGrid options={wizard.need_options} selected={selectedNeeds} onToggle={toggleNeed} />
+                </div>
+              )}
+
+              {step === "output" && answers && (
+                <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
+                  {OUTPUT_OPTIONS.map((option) => (
+                    <OptionCard
+                      key={option.value}
+                      title={option.title}
+                      description={option.description}
+                      selected={answers.output === option.value}
+                      onSelect={() => answer({ ...answers, output: option.value })}
+                      testId={`wizard-output-${option.value}`}
+                    />
+                  ))}
+                  {unknownCard(() => answer({ ...answers, output: "unknown" }), answers.output === "unknown")}
+                </div>
+              )}
+
+              {step === "led_light" && answers && (
+                <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
+                  {LIGHT_OPTIONS.map((option) => (
+                    <OptionCard
+                      key={option.value}
+                      title={option.title}
+                      description={option.description}
+                      selected={led.light === option.value}
+                      onSelect={() =>
+                        answer({
+                          ...answers,
+                          // Vienos spalvos šviesai tinka tik COB juosta su reguliatoriumi
+                          led:
+                            option.value === "single_color"
+                              ? { ...led, light: option.value, density: "cob", control: "dimmer" }
+                              : {
+                                  ...led,
+                                  light: option.value,
+                                  density: led.density === "cob" ? undefined : led.density,
+                                  control: led.control === "dimmer" ? undefined : led.control,
+                                },
+                        })
+                      }
+                      testId={`wizard-light-${option.value}`}
+                    />
+                  ))}
+                  {unknownCard(() => answer({ ...answers, led: { ...led, light: "unknown" } }), led.light === "unknown")}
+                </div>
+              )}
+
+              {step === "led_density" && answers && (
+                <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
+                  {DENSITY_OPTIONS.map((option) => {
+                    const single = led.light === "single_color"
+                    const fits = option.addressable ? !single : !byCode && single
+                    const hint = option.addressable
+                      ? "Tik spalvotai šviesai."
+                      : byCode
+                        ? "Šviesai su jutikliu reikia spalvotos juostos."
+                        : "Tik vienos spalvos šviesai."
+                    return (
+                      <OptionCard
+                        key={option.value}
+                        title={option.title}
+                        description={fits ? option.description : `${option.description} ${hint}`}
+                        selected={led.density === option.value}
+                        onSelect={() => fits && answer({ ...answers, led: { ...led, density: option.value } })}
+                        art={
+                          <span className={fits ? "" : "opacity-40"}>
+                            <LedDensityArt density={option.value} />
+                          </span>
+                        }
+                        muted={!fits}
+                        testId={`wizard-density-${option.value}`}
+                      />
+                    )
+                  })}
+                  {unknownCard(() => answer({ ...answers, led: { ...led, density: "unknown" } }), led.density === "unknown")}
+                </div>
+              )}
+
+              {step === "led_length" && answers && (
+                <div className="flex flex-col gap-4">
+                  <p className="text-small-regular text-ui-fg-subtle">
+                    Išmatuokite vietą, kur klijuosite juostą. Juosta parduodama metrais.
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      aria-label="Trumpiau"
+                      onClick={() => setLengthDraft((value) => Math.max(LED_LENGTH_MIN_M, value - 1))}
+                      className="h-10 w-10 rounded-md border border-ui-border-base text-large-semi"
+                    >
+                      −
+                    </button>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={LED_LENGTH_MIN_M}
+                        max={LED_LENGTH_MAX_M}
+                        value={lengthDraft}
+                        onChange={(event) => setLengthDraft(clampLength(Number(event.target.value)))}
+                        className="w-20 rounded-md border border-ui-border-base px-3 py-2 text-center text-large-semi"
+                        data-testid="wizard-length"
+                      />
+                      <span className="text-base-regular">m</span>
+                    </label>
+                    <button
+                      type="button"
+                      aria-label="Ilgiau"
+                      onClick={() => setLengthDraft((value) => Math.min(LED_LENGTH_MAX_M, value + 1))}
+                      className="h-10 w-10 rounded-md border border-ui-border-base text-large-semi"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <NextButton onClick={() => answer({ ...answers, led: { ...led, lengthM: lengthDraft } })} />
+                    <button
+                      type="button"
+                      onClick={() => answer({ ...answers, led: { ...led, lengthM: null } })}
+                      className="rounded-md border border-dashed border-ui-border-base px-5 py-3 text-base-regular text-ui-fg-subtle"
+                      data-testid="wizard-unknown"
+                    >
+                      Nežinau
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {step === "led_control" && answers && (
+                <div className="grid grid-cols-1 gap-3 small:grid-cols-3" role="radiogroup">
+                  {CONTROL_OPTIONS.map((option) => (
+                    <OptionCard
+                      key={option.value}
+                      title={option.title}
+                      description={option.description}
+                      selected={led.control === option.value}
+                      onSelect={() => answer({ ...answers, led: { ...led, control: option.value } })}
+                      testId={`wizard-control-${option.value}`}
+                    />
+                  ))}
+                  {unknownCard(() => answer({ ...answers, led: { ...led, control: "unknown" } }), led.control === "unknown")}
+                </div>
+              )}
+
+              {step === "placement" && answers && (
+                <div className="grid grid-cols-1 gap-3 small:grid-cols-2" role="radiogroup">
+                  {PLACEMENT_OPTIONS.map((option) => (
+                    <OptionCard
+                      key={option.value}
+                      title={option.title}
+                      description={option.description}
+                      selected={answers.placement === option.value}
+                      onSelect={() => answer({ ...answers, placement: option.value })}
+                      testId={`wizard-placement-${option.value}`}
+                    />
+                  ))}
+                  {unknownCard(() => answer({ ...answers, placement: "unknown" }), answers.placement === "unknown")}
+                </div>
+              )}
+
+              {step === "owned" && answers && (
+                <div className="flex flex-col gap-4">
+                  <p className="text-small-regular text-ui-fg-subtle">
+                    Pažymėkite, ką jau turite, kad nepirktumėte dar kartą. Jei nieko neturite, tiesiog spauskite „Toliau“.
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 small:grid-cols-3">
+                    {OWNED_OPTIONS.map((option) => (
+                      <OptionCard
+                        key={option.value}
+                        multi
+                        title={option.title}
+                        description={option.description}
+                        selected={answers.owned?.includes(option.value) ?? false}
+                        onSelect={() => setAnswers({ ...answers, owned: toggle<OwnedItem>(answers.owned ?? [], option.value) })}
+                        testId={`wizard-owned-${option.value}`}
+                      />
+                    ))}
+                  </div>
+                  {!showSummary && <NextButton onClick={() => answer(answers)} />}
+                </div>
+              )}
+
+              {step === "result" && (
+                <>
+                  {isLoading && (
+                    <p role="status" className="text-base-regular text-ui-fg-subtle" data-testid="wizard-loading">
+                      Sudarome ir tikriname rinkinį…
+                    </p>
+                  )}
+                  {requestError && (
+                    <p role="alert" className="text-base-regular text-ui-fg-error" data-testid="wizard-error">
+                      {requestError}
+                    </p>
+                  )}
+                  {recommendation && !isLoading && (
+                    <WizardResult
+                      recommendation={recommendation}
+                      productByVariant={productByVariant}
+                      onAddToCart={addToCart}
+                      isSaving={isSaving}
+                      saveError={saveError}
+                      onTryAlternative={tryAlternative}
+                      onRestart={restart}
+                    />
+                  )}
+                </>
+              )}
+
+              {stepIndex > 0 && !showSummary && (
+                <button
+                  type="button"
+                  onClick={back}
+                  className="self-start text-base-regular text-ui-fg-subtle underline-offset-4 hover:underline"
+                  data-testid="wizard-back"
+                >
+                  ← Atgal
+                </button>
+              )}
             </div>
-          )}
-
-          {step === "result" && (
-            <>
-              {isLoading && (
-                <p role="status" className="text-base-regular text-ui-fg-subtle" data-testid="wizard-loading">
-                  Sudarome ir tikriname rinkinį…
-                </p>
-              )}
-              {requestError && (
-                <p role="alert" className="text-base-regular text-ui-fg-error" data-testid="wizard-error">
-                  {requestError}
-                </p>
-              )}
-              {recommendation && !isLoading && (
-                <WizardResult
-                  recommendation={recommendation}
-                  productByVariant={productByVariant}
-                  onAddToCart={addToCart}
-                  isSaving={isSaving}
-                  saveError={saveError}
-                  onTryAlternative={tryAlternative}
-                  onRestart={restart}
-                />
-              )}
-            </>
-          )}
-
-          {stepIndex > 0 && (
-            <button
-              type="button"
-              onClick={back}
-              className="self-start text-base-regular text-ui-fg-subtle underline-offset-4 hover:underline"
-              data-testid="wizard-back"
-            >
-              ← Atgal
-            </button>
+          </div>
+          {showSummary && project && (
+            <ProjectSummary
+              projectTitle={project.title}
+              onChangeProject={() => setStepIndex(0)}
+              needs={summaryNeeds}
+              onRemoveNeed={(id) => setNeeds(selectedNeeds.filter((need) => need !== id))}
+              onClearNeeds={step === "needs" ? () => setNeeds([]) : undefined}
+              answers={summaryAnswersFor(steps, answers)}
+              onBack={back}
+              {...summaryNext}
+            />
           )}
         </div>
       </section>

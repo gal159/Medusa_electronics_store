@@ -145,4 +145,118 @@ test.describe("Rinkinio vedlys", () => {
     await expect(page.getByTestId("wizard-result")).toHaveAttribute("data-status", "complete")
     await expect(page.getByTestId("wizard-error")).toHaveCount(0)
   })
+
+  test("G: „Kitas projektas“ – funkcijų kortelės ir suvestinė „Mano projektas“", async ({ page }) => {
+    await page.goto("/lt/configurator/vedlys?projektas=custom")
+    const tiles = page.locator('[data-testid^="wizard-need-"]')
+    const count = page.getByTestId("wizard-summary-count")
+    const next = page.getByTestId("wizard-next")
+
+    // 10 funkcijų su skirtingomis iliustracijomis, niekas nepažymėta, „Toliau“ išjungtas
+    await expect(tiles).toHaveCount(10)
+    const sources = await tiles.locator("img").evaluateAll((images) => images.map((image) => image.getAttribute("src")))
+    expect(new Set(sources).size).toBe(10)
+    await expect(page.locator('[data-testid^="wizard-need-"] input:checked')).toHaveCount(0)
+    await expect(count).toHaveText("Pasirinktos funkcijos (0)")
+    await expect(next).toBeDisabled()
+    await expect(page.getByTestId("wizard-stage-project")).toHaveAttribute("data-done", "true")
+    await expect(page.getByTestId("wizard-stage-questions")).toHaveAttribute("aria-current", "step")
+
+    // Kiekviena kortelė: vienas paspaudimas – vienas būsenos pakeitimas
+    for (const tile of await tiles.all()) {
+      const checkbox = tile.getByRole("checkbox")
+      await tile.click()
+      await expect(checkbox).toBeChecked()
+      await tile.click()
+      await expect(checkbox).not.toBeChecked()
+    }
+
+    // 0 → 2 → 1 → 0: paveikslėlis, tekstas, kryželis, žymimasis langelis
+    // Paveikslėlio vietoje (paveikslėlis praleidžia paspaudimą kortelei)
+    await page.getByTestId("wizard-need-weather").click({ position: { x: 40, y: 40 } })
+    await page.getByTestId("wizard-need-light").getByText("Jausti šviesą").click()
+    await expect(count).toHaveText("Pasirinktos funkcijos (2)")
+    await expect(page.locator('[data-testid^="wizard-summary-need-"]')).toHaveText([
+      /Temperatūra, drėgmė ir slėgis/,
+      /Apšviestumas/,
+    ])
+    await page.getByRole("button", { name: "Pašalinti: Temperatūra, drėgmė ir slėgis" }).click()
+    await expect(count).toHaveText("Pasirinktos funkcijos (1)")
+    await expect(page.getByTestId("wizard-need-weather").getByRole("checkbox")).not.toBeChecked()
+    // Fokusas pereina į likusios eilutės kryželį
+    await expect(page.getByRole("button", { name: "Pašalinti: Apšviestumas" })).toBeFocused()
+    await page.getByTestId("wizard-need-light").getByRole("checkbox").click()
+    await expect(count).toHaveText("Pasirinktos funkcijos (0)")
+    await expect(next).toBeDisabled()
+
+    // Kelios → išvalyti → iš naujo (be dublikatų); tarpo klavišas ant langelio
+    await page.getByTestId("wizard-need-distance").click()
+    await page.getByTestId("wizard-need-motion").click()
+    await page.getByTestId("wizard-clear-needs").click()
+    await expect(count).toHaveText("Pasirinktos funkcijos (0)")
+    await expect(count).toBeFocused()
+    await page.getByTestId("wizard-need-climate").getByRole("checkbox").focus()
+    await page.keyboard.press("Space")
+    await page.getByTestId("wizard-need-servo").click()
+    await expect(count).toHaveText("Pasirinktos funkcijos (2)")
+    await expect(page.locator('[data-testid^="wizard-summary-need-"]')).toHaveCount(2)
+    await expect(next).toBeEnabled()
+
+    // Toliau → tas pats sąrašas suvestinėje, papildomas atsakymais
+    await next.click()
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Kur norite matyti rezultatą?")
+    await expect(page.getByTestId("wizard-progress")).toHaveText("Klausimas 2 iš 4")
+    await expect(count).toHaveText("Pasirinktos funkcijos (2)")
+    await page.getByTestId("wizard-output-phone").click()
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Kur įrenginys veiks?")
+    await expect(page.getByTestId("wizard-summary-answers")).toContainText("Telefone")
+    // Tik vienas „Toliau“ ir vienas „Atgal“
+    await expect(page.getByTestId("wizard-back")).toHaveCount(1)
+    await expect(next).toHaveCount(0)
+
+    // „Atgal“ – vienu žingsniu; išnykus visoms funkcijoms grįžtama prie funkcijų klausimo
+    await page.getByTestId("wizard-back").click()
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Kur norite matyti rezultatą?")
+    await page.getByRole("button", { name: "Pašalinti: Temperatūra ir drėgmė" }).click()
+    await page.getByRole("button", { name: "Pašalinti: Svirties valdymas" }).click()
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Ką įrenginys turi daryti?")
+    await expect(next).toBeDisabled()
+
+    // „Keisti“ – grįžta į projektų sąrašą
+    await page.getByTestId("wizard-change-project").click()
+    await expect(page.getByTestId("wizard-project-custom")).toHaveAttribute("data-current", "true")
+    await expect(page.getByTestId("wizard-summary")).toHaveCount(0)
+  })
+
+  test("H: „Kitas projektas“ → pilnas rinkinys; užklausoje tik likusios funkcijos → krepšelis", async ({ page }) => {
+    const sentNeeds: string[] = []
+    page.on("request", (request) => {
+      const body = request.postData()
+      if (request.method() === "POST" && request.headers()["next-action"] && body?.includes("projectId")) {
+        sentNeeds.push(body)
+      }
+    })
+    await page.goto("/lt/configurator/vedlys?projektas=custom")
+    await page.getByTestId("wizard-need-climate").click()
+    await page.getByTestId("wizard-need-distance").click()
+    await page.getByRole("button", { name: "Pašalinti: Atstumas" }).click()
+    await page.getByTestId("wizard-next").click()
+    await page.getByTestId("wizard-output-device_display").click()
+    await page.getByTestId("wizard-unknown").click()
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Ar jau turite šių priemonių?")
+    await expect(page.getByTestId("wizard-summary-answers")).toContainText("Parinksime patys")
+    await page.getByTestId("wizard-next").click()
+
+    await expect(page.getByTestId("wizard-result")).toHaveAttribute("data-status", "complete")
+    await expect(page.getByTestId("wizard-summary")).toHaveCount(0)
+    expect(sentNeeds).toHaveLength(1)
+    expect(sentNeeds[0]).toContain("climate")
+    expect(sentNeeds[0]).not.toContain("distance")
+
+    const itemCount = await page.getByTestId("wizard-item").count()
+    await page.getByTestId("wizard-add-to-cart").click()
+    await page.waitForURL("**/lt/cart")
+    await expect(page.getByTestId("product-row")).toHaveCount(itemCount)
+    await expect(page.getByTestId("product-kit").first()).toHaveText("Rinkinys: Kitas projektas")
+  })
 })

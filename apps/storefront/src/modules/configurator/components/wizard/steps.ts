@@ -124,3 +124,31 @@ export const OWNED_OPTIONS: Choice<OwnedItem>[] = [
   { value: "jumper_wires", title: "Jungiamieji laidai" },
   { value: "usb_cable", title: "USB kabelis plokštei" },
 ]
+
+export type SummaryAnswer = { id: string; label: string; value: string }
+
+const UNKNOWN_ANSWER = "Parinksime patys"
+
+/**
+ * Suvestinei „Mano projektas“: jau duoti atsakymai tik tų klausimų, kurie yra
+ * dabartinėje sekoje. Paslėpto klausimo atsakymas nerodomas.
+ */
+export function summaryAnswersFor(steps: StepId[], answers: WizardAnswers | null): SummaryAnswer[] {
+  if (!answers) {
+    return []
+  }
+  const rows: SummaryAnswer[] = []
+  if (steps.includes("output") && answers.output) {
+    const title = OUTPUT_OPTIONS.find((option) => option.value === answers.output)?.title
+    rows.push({ id: "output", label: "Rezultatą matysite", value: title ?? UNKNOWN_ANSWER })
+  }
+  if (steps.includes("placement") && answers.placement) {
+    const title = PLACEMENT_OPTIONS.find((option) => option.value === answers.placement)?.title
+    rows.push({ id: "placement", label: "Įrenginys veiks", value: title ?? UNKNOWN_ANSWER })
+  }
+  if (steps.includes("owned") && answers.owned?.length) {
+    const titles = OWNED_OPTIONS.filter((option) => answers.owned?.includes(option.value)).map((option) => option.title)
+    rows.push({ id: "owned", label: "Jau turite", value: titles.join(", ") })
+  }
+  return rows
+}
